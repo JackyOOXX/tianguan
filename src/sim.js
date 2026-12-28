@@ -13,23 +13,23 @@ const CUL = [
 const SYL = [['朔琅蒼洛燁嵐霖昭衡黎曜沅', '陵川陽原岐湘漢寧平越梁魏'], ['烏哈赤塔格朝蘇阿巴呼納', '蘭勒圖穆爾日泰倫克爾台'], ['瀾汐潮螺鯨帆星碧珊雲', '洲嶼浦渚濤灣島汀津礁'], ['奧維卡洛艾諾瑟赫伊布', '倫德蘭斯特瓦登林多恩'], ['薩努阿哈卡麥塔祖巴奈', '赫拉姆隆瑪希菲茲魯迪']];
 const HEX = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const PAL = ['#d2483c', '#3f7fd0', '#e3a62b', '#4a9f58', '#9458b8', '#e07ba6', '#2fa6a6', '#b9652c', '#7f97e6', '#a9b83a', '#b3225f', '#b48cf0', '#f08a4b', '#1b8a72', '#9c4a1c', '#6a4fd8', '#2746c0', '#c4577a', '#7a8f2a', '#41b98b'];
-const TRAITS = { 好戰: { ag: .5 }, 雄略: { ag: .25, mar: .25 }, 仁厚: { ag: -.35, love: 1 }, 重農: { food: .12 }, 重商: { gold: .35 }, 崇學: { tech: .35 }, 暴虐: { ag: .25, love: -1.6 }, 昏庸: { love: -.9, gold: -.25 }, 敬天: { faith: 1 }, 多疑: { dip: -1 }, 善交: { dip: 1.2 } };
+const TRAITS = { 好戰: { ag: .5 }, 雄略: { ag: .25, mar: .25 }, 仁厚: { ag: -.35, rep: 1 }, 重農: { food: .12 }, 重商: { gold: .35 }, 崇學: { tech: .35 }, 暴虐: { ag: .25, rep: -1.6 }, 昏庸: { rep: -.9, gold: -.25 }, 勤政: { rep: .8 }, 多疑: { dip: -1 }, 善交: { dip: 1.2 } };
 const TN = Object.keys(TRAITS);
 
 const POW = {
   rain: { n: '甘霖', c: 10, good: 1, r: 22, d: '解旱滅蝗，數年豐收，補充存糧' },
-  fertile: { n: '沃土', c: 22, good: 1, r: 13, d: '永久提高土地肥力' },
+  fertile: { n: '沃土', c: 22, good: 1, r: 13, d: '永久提高土地肥力，人丁興旺' },
   ore: { n: '靈礦', c: 20, good: 1, r: 0, d: '賜一州礦脈，解缺鐵，兵甲與財源俱增' },
   heal: { n: '祛疫', c: 12, good: 1, r: 26, d: '清除瘟疫，安定人心' },
-  hero: { n: '降英才', c: 26, good: 1, r: 0, d: '該國得一位名將，義勇來投，領軍出征' },
-  wisdom: { n: '啟迪', c: 30, good: 1, r: 0, d: '該國科技大進一步' },
+  hero: { n: '降英才', c: 26, good: 1, r: 0, d: '該國得一位名將，數萬義勇來投' },
+  wisdom: { n: '啟迪', c: 30, good: 1, r: 0, d: '科技大進，全國城防隨之翻新' },
   peace: { n: '止戈', c: 24, good: 1, r: 0, d: '強令該國所有戰事休兵' },
-  drought: { n: '大旱', c: 14, r: 24, d: '數年歉收，民變四起' },
+  drought: { n: '大旱', c: 14, r: 24, d: '存糧見底，數年歉收，民變四起' },
   flood: { n: '洪水', c: 18, r: 17, d: '低地盡成澤國，退水後地更肥' },
   locust: { n: '蝗災', c: 12, r: 12, d: '蝗群會自己遷移，沿路啃食' },
-  plague: { n: '瘟疫', c: 22, r: 9, d: '順著人口與道路蔓延' },
+  plague: { n: '瘟疫', c: 22, r: 9, d: '營中士卒病倒，並沿道路蔓延' },
   bolt: { n: '天雷', c: 8, r: 4, d: '擊中軍隊可折損過半，甚至劈死主將' },
-  quake: { n: '地震', c: 26, r: 20, d: '城牆崩塌，城市損毀' },
+  quake: { n: '地震', c: 26, r: 20, d: '城牆崩塌、駐軍折損，震到都城則國庫盡毀' },
   meteor: { n: '隕星', c: 45, r: 13, d: '夷平一地，留下坑洞與天鐵' },
   mount: { n: '隆山', c: 34, r: 11, d: '拔地起山，成為天然屏障' },
   winter: { n: '寒世', c: 55, r: 0, global: 1, d: '全天下入冬十數年，北方最苦' }
@@ -39,10 +39,10 @@ class Sim {
   constructor(seed, opt) {
     this.w = G.World.generate(seed); this.rng = makeRng(seed ^ 0x5bd1e995);
     this.seed = seed; this.t = 0; this.free = !!(opt && opt.free);
-    this.nats = []; this.wars = []; this.prayers = []; this.log = []; this.hist = []; this.snap = []; this.battles = []; this.edits = []; this.locusts = [];
+    this.nats = []; this.wars = []; this.log = []; this.hist = []; this.snap = []; this.battles = []; this.edits = []; this.locusts = [];
     this.power = 50; this.winter = 0; this.warm = 0; this.nextArmy = 1; this.fx = []; this.stats = { bless: 0, smite: 0, wars: 0, fallen: 0 }; this.unified = 0; this.routes = new Map();
-    this.nameUsed = {}; this.goalN = 0; this.goal = null; this.dirty = new Set();
-    this.initProvs(); this.initNats((opt && opt.nations) || 9); this.newGoal();
+    this.nameUsed = {}; this.dirty = new Set();
+    this.initProvs(); this.initNats((opt && opt.nations) || 9);
   }
   get year() { return Math.floor(this.t / 4) + 1; }
   initProvs() {
@@ -67,7 +67,7 @@ class Sim {
   }
   mkColor() { const u = this.nats.filter(n => n.alive).map(n => n.color); let b = PAL[0], bs = -1; for (const c of PAL) { if (u.includes(c)) continue; const p = HEX(c); let d = 200; for (const x of u) { const q = HEX(x); d = Math.min(d, Math.hypot((p[0] - q[0]) * .8, p[1] - q[1], (p[2] - q[2]) * .7)); } d += this.rng.f() * 26; if (d > bs) { bs = d; b = c; } } return bs < 0 ? this.rng.pick(PAL) : b; }
   addNation(cul, cap, opt) {
-    const r = this.rng, n = { id: this.nats.length, alive: true, cul, color: this.mkColor(cul), name: '', capital: cap, tech: 0, gold: 20, mand: 55, love: 0, faith: 35, ex: 0, armies: [], rel: {}, truce: {}, ally: {}, born: this.t, peak: 1, np: 0, pop: 0, food: 1, coh: 1, hero: 0, godless: 0, natag: r.r(.3, 1), man: 5, lastPray: this.t, fsum: 0, isum: 0, usum: 0, era: 0, ate: [], grain: 18, iron: 1, need: '', ksum: 0, osum: 0, press: {}, ref: {}, refT: this.t };
+    const r = this.rng, n = { id: this.nats.length, alive: true, cul, color: this.mkColor(cul), name: '', capital: cap, tech: 0, gold: 20, mand: 55, ex: 0, armies: [], rel: {}, truce: {}, ally: {}, born: this.t, peak: 1, np: 0, pop: 0, food: 1, coh: 1, hero: 0, natag: r.r(.3, 1), man: 5, fsum: 0, isum: 0, usum: 0, era: 0, ate: [], grain: 18, iron: 1, need: '', ksum: 0, osum: 0, press: {}, ref: {}, refT: this.t };
     Object.assign(n, opt || {}); n.name = n.name || this.mkName(cul); this.nats.push(n); n.ruler = this.mkRuler(n); return n;
   }
   initNats(k) {
@@ -156,16 +156,15 @@ class Sim {
     if (cap) { rest.sort((x, y) => y.pop - x.pop); def.capital = rest[0].id; this.say('capital', `{n${n.id}}攻陷{n${def.id}}都城${p.name}，{n${def.id}}遷都${rest[0].name}。`, { imp: 2, p: p.id, n: n.id }); this.fx.push({ k: 'sack', p: p.id }); }
   }
   fall(n, by, p) {
-    if (!n.alive) return; n.alive = false; n.died = this.t; n.armies = []; this.wars = this.wars.filter(w => w.a !== n.id && w.b !== n.id); this.prayers = this.prayers.filter(q => q.n !== n.id); for (const m of this.nats) delete m.ally[n.id]; this.stats.fallen++; if (by) { by.ate.push(n.id); n.eater = by.id; by.mand = Math.min(100, by.mand + 6); this.fx.push({ k: 'annex', a: by.id, b: n.id, p: p.id }); }
+    if (!n.alive) return; n.alive = false; n.died = this.t; n.armies = []; this.wars = this.wars.filter(w => w.a !== n.id && w.b !== n.id); for (const m of this.nats) delete m.ally[n.id]; this.stats.fallen++; if (by) { by.ate.push(n.id); n.eater = by.id; by.mand = Math.min(100, by.mand + 6); this.fx.push({ k: 'annex', a: by.id, b: n.id, p: p.id }); }
     this.say('fall', by ? `{n${by.id}}吞併{n${n.id}}！{n${n.id}}國祚 ${Math.max(1, Math.round((this.t - n.born) / 4))} 年而終。` : `{n${n.id}}亡，國祚 ${Math.max(1, Math.round((this.t - n.born) / 4))} 年。`, { imp: 3, p: p ? p.id : n.capital, n: n.id });
   }
   // ---- 每季 ----
   tick() {
-    this.t++; const q = this.t & 3; this.stepArmies(); this.stepSiegeDecay(); if (q === 0) this.yearly(); if (q === 1 && this.big) { const al = this.alive(); this.diplomacy(al); this.nature(); this.makePrayer(al); } if (q === 2) { this.politics(); this.uprising(); } this.stepLocust();
+    this.t++; const q = this.t & 3; this.stepArmies(); this.stepSiegeDecay(); if (q === 0) this.yearly(); if (q === 1 && this.big) { const al = this.alive(); this.diplomacy(al); this.nature(); } if (q === 2) { this.politics(); this.uprising(); } this.stepLocust();
     this.power = this.free ? 100 : Math.min(100, this.power + this.powerRate() / 4); if (this.winter > 0) { this.winter--; if (!this.winter) this.say('sky', '寒世終結，冰雪消融。', { imp: 2 }); }
-    for (const p of this.prayers) p.left--; const ex = this.prayers.filter(p => p.left <= 0); if (ex.length) { this.prayers = this.prayers.filter(p => p.left > 0); for (const p of ex) { const n = this.nats[p.n]; n.faith = Math.max(0, n.faith - 7); n.love -= 4; this.fx.push({ k: 'prayend', p, ok: 0 }); } }
   }
-  powerRate() { let f = 0, tp = 0; for (const n of this.nats) if (n.alive) { f += n.pop * (n.godless ? 0 : n.faith); tp += n.pop; } return .5 + (tp ? f / tp : 0) * .024; }
+  powerRate() { return 1.8; }
   stepSiegeDecay() { for (const p of this.P) if (p.siege > 0) { const by = p.by >= 0 ? this.nats[p.by] : null; if (!by || !by.armies.some(a => a.at === p.id && a.to < 0)) { p.siege -= .12; if (p.siege <= 0) { p.siege = 0; p.by = -1; } } } }
   yearly() {
     const r = this.rng, W = this.w.provs; this.recount();
@@ -187,10 +186,10 @@ class Sim {
     for (const n of al) { const T = TRAITS[n.ruler.trait], wars = this.warsOf(n.id).length;
       n.upk = n.armies.reduce((s, a) => s + a.str, 0) * (wars ? 1.65 : .8) * (1 + n.tech * .25); n.gold = Math.min(n.upk * 5 + 60, n.gold * .88 + n.isum * (1 + (T.gold || 0) + ((n.ref && n.ref.通商) || 0) * .2) - n.upk); if (n.gold < 0) { n.gold = 0; for (const a of n.armies) a.str *= .94; }
       const cap = n.pop * (.07 + n.tech * .008) + n.gold * .01; n.man = Math.min(cap, n.man + cap * .16);
-      n.tech = Math.min(6.99, n.tech + (.0034 + Math.min(.0020, n.pop * .000004)) * (1 + (T.tech || 0) + (n.godless ? .3 : 0)) * (mt - n.tech > .3 ? 1.5 + (mt - n.tech) * .5 : 1) * (wars ? .92 : 1) * (.8 + n.mand / 250));
+      n.tech = Math.min(6.99, n.tech + (.0034 + Math.min(.0020, n.pop * .000004)) * (1 + (T.tech || 0)) * (mt - n.tech > .3 ? 1.5 + (mt - n.tech) * .5 : 1) * (wars ? .92 : 1) * (.8 + n.mand / 250));
       const e = Math.floor(n.tech); if (e > (n.era || 0)) { n.era = e; if (!this.eraSeen) this.eraSeen = {}; const f = !this.eraSeen[e]; this.eraSeen[e] = 1; this.say('era', f ? `{n${n.id}}率先步入${ERAS[e]}時代！` : `{n${n.id}}進入${ERAS[e]}時代。`, { imp: f ? 3 : 1, n: n.id, p: n.capital }); this.fx.push({ k: 'era', n: n.id, e }); for (const p of this.provsOf(n.id)) this.dirty.add(p.id); }
-      n.ex = Math.max(0, n.ex - (wars ? .35 : 2.6)); n.mand += (52 - n.mand) * .035 + (T.love || 0) * .45 - (n.fsum / Math.max(1, n.np)) * 1.6; n.mand = Math.max(0, Math.min(100, n.mand)); n.love += (0 - n.love) * .012; n.faith += (35 - n.faith) * .012 + (T.faith || 0) * .8 - n.tech * .03; n.faith = Math.max(0, Math.min(100, n.faith)); n.love = Math.max(-100, Math.min(100, n.love));
-      if (!n.godless && n.love < -50 && n.faith < 45 && n.tech > .5) { n.godless = 1; this.say('faith', `{n${n.id}}屢遭天譴，憤而毀壇罷祀：「天不足畏！」`, { imp: 3, n: n.id, p: n.capital }); } else if (n.godless && n.love > 0) { n.godless = 0; this.say('faith', `{n${n.id}}重修祭壇，再度敬天。`, { imp: 2, n: n.id, p: n.capital }); }
+      n.ex = Math.max(0, n.ex - (wars ? .35 : 2.6)); n.mand += (52 - n.mand) * .035 + (T.rep || 0) * .45 - (n.fsum / Math.max(1, n.np)) * 1.6; n.mand = Math.max(0, Math.min(100, n.mand));
+
       // 資源：糧（可支月數）、鐵（供給／需求）、餉
       const st = n.armies.reduce((s, a) => s + a.str, 0); if (n.grain === undefined) { n.grain = 18; n.iron = 1; n.need = ''; } if (!n.ref) { n.ref = {}; n.press = {}; n.refT = 0; } if (!n.ksum) n.ksum = n.pop;
       n.grain = Math.max(0, Math.min(36, n.grain * .86 + (n.ksum - n.pop * .99 - st * (wars ? 2.6 : 1)) / Math.max(1, n.pop) * 15));
@@ -204,7 +203,7 @@ class Sim {
       if (r.chance(wars ? .15 : .5 + n.np * .02)) this.colonize(n);
       const ru = n.ruler; ru.age++; if (ru.age >= ru.life) this.succession(n);
     }
-    this.checkUnify(al); this.checkGoal(al);
+    this.checkUnify(al);
     if (this.year % 3 === 0) this.snap.push([this.year, String.fromCharCode(...this.P.map(p => p.own + 40))]);
     if (this.year % 5 === 0) this.hist.push([this.year, al.map(n => [n.id, n.np, Math.round(n.pop)])]);
   }
@@ -231,7 +230,7 @@ class Sim {
     const W = this.w.provs, c = W[n.capital], ps = this.provsOf(n.id).filter(p => p.id !== n.capital).sort((a, b) => (Math.hypot(W[b.id].x - c.x, W[b.id].y - c.y) + b.unrest * .6) - (Math.hypot(W[a.id].x - c.x, W[a.id].y - c.y) + a.unrest * .6)); if (ps.length < 3) return; const s = ps[0], k = Math.max(2, Math.floor(n.np * this.rng.r(.3, .5))), S = new Set([s.id]), Q = [s.id]; while (Q.length && S.size < k) { const i = Q.shift(); for (const e of W[i].nb) if (!S.has(e.id) && this.P[e.id].own === n.id && e.id !== n.capital && S.size < k) { S.add(e.id); Q.push(e.id); } }
     const m = this.birth([...S].map(i => this.P[i]), n, s.cul); this.say('split', `${why}，{n${n.id}}一分為二，${m.ruler.name}自立{n${m.id}}。`, { imp: 3, p: s.id, n: m.id }); n.mand = 52; n.dyn = this.t; this.war(m, n, '爭奪正統');
   }
-  birth(ps, from, cul) { ps.sort((a, b) => b.pop - a.pop); const m = this.addNation(cul, ps[0].id, { tech: from ? from.tech : 0, era: from ? from.era : 0, mand: 66, gold: 30, faith: from ? from.faith : 35 }); let pop = 0; for (const p of ps) { this.take(p, m, false, ps[0].id); p.orig = m.id; p.unrest = 0; pop += p.pop; } m.man = pop * .05; this.newArmy(m, ps[0].id, Math.max(2, pop * .06)); if (ps.length > 5) this.newArmy(m, ps[ps.length - 1].id, Math.max(2, pop * .04)); this.recount(); return m; }
+  birth(ps, from, cul) { ps.sort((a, b) => b.pop - a.pop); const m = this.addNation(cul, ps[0].id, { tech: from ? from.tech : 0, era: from ? from.era : 0, mand: 66, gold: 30 }); let pop = 0; for (const p of ps) { this.take(p, m, false, ps[0].id); p.orig = m.id; p.unrest = 0; pop += p.pop; } m.man = pop * .05; this.newArmy(m, ps[0].id, Math.max(2, pop * .06)); if (ps.length > 5) this.newArmy(m, ps[ps.length - 1].id, Math.max(2, pop * .04)); this.recount(); return m; }
   // 起義的醞釀：民怨(omen 1)→聚眾(omen 2，有首領與兵數)→滿怨且聚眾滿兩年才爆發(revolt)
   uprising() {
     const r = this.rng, W = this.w.provs, cl = new Map(); for (const n of this.nats) n.reb = 0;
@@ -285,38 +284,14 @@ class Sim {
     if (this.year < 14) return;
     for (const n of al) { if (!n.nb || !n.alive) continue; const wars = this.warsOf(n.id); if (wars.length > (n.np > 25 ? 1 : 0) || n.ex > 7) continue; const T = TRAITS[n.ruler.trait], ag = Math.max(.08, n.natag * .6 + (T.ag || 0) + .2 + (n.np > this.tot * .45 ? .55 : 0)), my = this.might(n), free = this.P.some(p => p.own < 0) ? .4 : 1; let best = null, bs = .55; const hung = n.grain < 5, noFe = n.tech >= .8 && n.iron < .5, rich = {}; if (hung || noFe) for (const p of this.P) if (p.own >= 0 && p.own !== n.id && n.nb[p.own] && this.w.provs[p.id].nb.some(e => this.P[e.id].own === n.id)) { const v = rich[p.own] || (rich[p.own] = [0, 0]); if (p.fert > .6) v[0]++; if (p.ore > .4) v[1]++; }
       for (const k in n.nb) { const m = this.nats[k]; if (!m.alive || n.ally[k] || (n.truce[k] || 0) > this.t || this.atWar(n.id, m.id)) continue; let o = this.might(m); for (const q in m.ally) o += this.might(this.nats[q]) * .4; const busy = this.warsOf(m.id).length, s = Math.min(3.4, my / (o + 1)) * .5 + (busy ? .22 : 0) - this.rel(n, m) * .006 + (40 - m.mand) * .008 + (n.mand - 50) * .004 + (m === this.big && m.np > this.tot * .4 ? .25 : 0) + (m.np < 5 ? .35 : 0) + (hung && rich[k] && rich[k][0] ? .55 : 0) + (noFe && rich[k] && rich[k][1] ? .65 : 0); if (s > bs && my > o * (rich[k] ? .82 : .95)) { bs = s; best = m; } }
-      if (best && r.chance((rich[best.id] ? 1.9 : 1) * ag * free * Math.min(.5, (bs - .5) * .42))) { const m = best, god = m.mand < 28 && n.faith > 30, rk = rich[m.id], why = god ? '替天行道' : rk && noFe && rk[1] ? '奪礦' : rk && hung && rk[0] ? '爭糧' : m.np < 4 ? '併吞' : m === this.big ? '制霸' : this.rel(n, m) < -50 ? '宿怨' : '拓土'; const w = this.war(n, m, why); if (!w) continue; this.say('war', god ? `{n${m.id}}天命已失，{n${n.id}}以「替天行道」之名興兵！` : `{n${n.id}}${n.ruler.name}以${why}之名，向{n${m.id}}宣戰。`, { imp: 2, n: n.id, p: m.capital }); this.fx.push({ k: 'war', a: n.id, b: m.id }); for (const q in m.ally) { const c = this.nats[q]; if (c.alive && !n.ally[q] && r.chance(.65) && this.warsOf(c.id).length < 2) { if (this.war(c, n, '援盟')) this.say('war', `{n${c.id}}履行盟約，出兵助{n${m.id}}。`, { n: c.id, p: c.capital }); } } }
+      if (best && r.chance((rich[best.id] ? 1.9 : 1) * ag * free * Math.min(.5, (bs - .5) * .42))) { const m = best, god = m.mand < 18, rk = rich[m.id], why = god ? '伐無道' : rk && noFe && rk[1] ? '奪礦' : rk && hung && rk[0] ? '爭糧' : m.np < 4 ? '併吞' : m === this.big ? '制霸' : this.rel(n, m) < -50 ? '宿怨' : '拓土'; const w = this.war(n, m, why); if (!w) continue; this.say('war', god ? `{n${m.id}}威望掃地，{n${n.id}}以「伐無道」之名興兵！` : `{n${n.id}}${n.ruler.name}以${why}之名，向{n${m.id}}宣戰。`, { imp: 2, n: n.id, p: m.capital }); this.fx.push({ k: 'war', a: n.id, b: m.id }); for (const q in m.ally) { const c = this.nats[q]; if (c.alive && !n.ally[q] && r.chance(.65) && this.warsOf(c.id).length < 2) { if (this.war(c, n, '援盟')) this.say('war', `{n${c.id}}履行盟約，出兵助{n${m.id}}。`, { n: c.id, p: c.capital }); } } }
     }
   }
   nature() { // 自然天災，頻率低；玩家不動手世界也有起伏
     const r = this.rng, p = r.pick(this.P); if (this.year < 25) return; if (r.chance(.045)) { this.area(p, 20, q => { q.dry = Math.max(q.dry, 4 + r.i(4)); }); this.fx.push({ k: 'nat', what: 'drought', p: p.id }); this.say('sky', `${p.name}一帶大旱。`, { p: p.id }); } else if (r.chance(.014) && p.pop > 15) { p.plague = 1; this.say('sky', `${p.name}爆發瘟疫。`, { p: p.id, imp: 2 }); this.fx.push({ k: 'plague', p: p.id }); } else if (r.chance(.02) && this.w.provs[p.id].riv > 5) { p.flood = 3; this.say('sky', `${p.name}河水氾濫。`, { p: p.id }); this.fx.push({ k: 'nat', what: 'flood', p: p.id }); } else if (r.chance(.0022) && !this.winter) { this.winter = 40; this.say('sky', '四時失序，天下入寒。', { imp: 3 }); }
   }
   area(p, R, f) { const c = this.w.provs[p.id]; for (const q of this.P) { const w = this.w.provs[q.id]; if (Math.hypot(w.x - c.x, w.y - c.y) < R) f(q); } }
-  makePrayer(al) {
-    const r = this.rng; if (this.prayers.length >= 3 || this.year < 6) return; const c = al.filter(n => !n.godless && this.t - n.lastPray > 60 && !this.prayers.some(p => p.n === n.id)); if (!c.length || !r.chance(.3)) return; const n = r.pick(c), ps = this.provsOf(n.id), w = this.warsOf(n.id)[0], W = this.w.provs; let q = null;
-    const dry = ps.find(p => p.dry > 1), pl = ps.find(p => p.plague > .3), hung = ps.find(p => p.food < .97 && p.unrest > 20), reb = ps.find(p => p.band > 0 && p.id === p.br);
-    if (pl) q = { want: ['heal'], p: pl.id, text: `${pl.name}疫病橫行，求天祛疫。` }; else if (dry) q = { want: ['rain'], p: dry.id, text: `${dry.name}赤地千里，求降甘霖。` };
-    else if (reb && r.chance(.6)) q = { want: ['rain', 'heal'], p: reb.id, text: `${reb.lead}聚眾於${reb.name}，求賜甘霖或祛疫，以安民心。` };
-    else if (w && r.chance(.75)) { const m = this.nats[w.a === n.id ? w.b : w.a]; q = r.chance(.5) ? { want: ['drought', 'flood', 'plague', 'bolt', 'quake', 'meteor', 'locust'], on: m.id, p: m.capital, text: `求天降災於{n${m.id}}，助我破敵！` } : this.might(n) < this.might(m) ? { want: ['peace', 'hero'], p: n.capital, text: `{n${m.id}}兵鋒正盛，求天賜良將或止戈。` } : { want: ['hero'], p: n.capital, text: '大軍已發，求天賜一良將。' }; }
-    else if (n.grain < 5) q = { want: ['fertile', 'rain'], p: hung ? hung.id : n.capital, text: `倉廩只剩 ${Math.ceil(n.grain)} 月之糧，求賜沃土或甘霖。` }; else if (n.need && n.need.includes('鐵')) q = { want: ['ore'], p: n.capital, text: '境內乏鐵，無以鑄兵，求賜礦脈。' };
-    else if (hung) q = { want: ['fertile', 'rain'], p: hung.id, text: `${hung.name}地瘠民飢，求賜沃土或甘霖。` }; else { const p = r.pick(ps); q = r.pick([{ want: ['fertile', 'rain'], p: p.id, text: `願${p.name}五穀豐登。` }, { want: ['wisdom'], p: n.capital, text: '百工苦思不得其法，求天啟迪。' }, { want: ['ore'], p: p.id, text: `匠人掘地三年無所得，求賜${p.name}礦脈。` }]); }
-    n.lastPray = this.t; this.prayers.push(Object.assign({ id: this.t * 100 + n.id, n: n.id, on: n.id, left: 56, max: 56 }, q)); this.fx.push({ k: 'pray', p: q.p });
-  }
   checkUnify(al) { const t = this.P.length, b = this.big; if (!b) return; if (b.np >= t * .7) { if (!this.unified) { this.unified = b.id + 1; this.say('unify', `{n${b.id}}席捲天下七成疆土，${b.ruler.name}成就一統霸業！`, { imp: 4, n: b.id, p: b.capital }); this.fx.push({ k: 'unify', n: b.id }); } } else if (this.unified && b.np < t * .55) { this.unified = 0; this.say('split', '天下大勢，合久必分。', { imp: 3 }); } }
-  // ---- 天意（目標）----
-  newGoal() {
-    const r = this.rng, al = this.alive().sort((a, b) => a.pop - b.pop), y = this.year; this.goalN++; const o = [];
-    const w = al[Math.min(al.length - 1, r.i(3))]; if (w && al.length > 2) o.push({ k: 'raise', n: w.id, need: Math.min(40, Math.max(6, w.np + 6)), by: y + 160, text: `扶弱：讓{n${w.id}}擁有 ${Math.min(40, Math.max(6, w.np + 6))} 州` });
-    const s = al[al.length - 1]; if (s && y > 80 && al.length > 2) o.push({ k: 'break', n: s.id, need: Math.max(1, Math.floor(s.np / 2)), by: y + 140, text: `抑強：讓{n${s.id}}跌至 ${Math.max(1, Math.floor(s.np / 2))} 州以下` });
-    if (y > 60) o.push({ k: 'calm', need: 15, by: y + 200, text: '息兵：天下連續 15 年無戰事' }); o.push({ k: 'pray', need: 4, base: this.stats.ans || 0, by: y + 150, text: '應願：回應 4 次祈願' });
-    if (y > 40) o.push({ k: 'many', need: al.length + 3, by: y + 180, text: `分立：讓天下同時有 ${al.length + 3} 國` }); const mx = Math.max(...al.map(n => n.tech)); if (mx < 6 && y > 30) o.push({ k: 'era', need: Math.floor(mx) + 1, by: y + 150, text: `開化：有國家進入${ERAS[Math.floor(mx) + 1]}時代` });
-    const f = o.filter(x => !this.goal || x.k !== this.goal.k); const pool = f.length ? f : o; this.goal = Object.assign(r.pick(pool), { from: y, cur: 0, acts: this.stats.bless + this.stats.smite });
-  }
-  checkGoal(al) {
-    const g = this.goal; if (!g) return this.newGoal(); const n = g.n !== undefined ? this.nats[g.n] : null; let ok = false, bad = this.year > g.by;
-    if (g.k === 'raise') { g.cur = n.np; ok = n.np >= g.need; if (!n.alive) bad = true; } else if (g.k === 'break') { g.cur = n.np; ok = n.np <= g.need || !n.alive; } else if (g.k === 'calm') { g.cur = this.wars.length ? 0 : (g.cur || 0) + 1; ok = g.cur >= g.need; } else if (g.k === 'pray') { g.cur = (this.stats.ans || 0) - g.base; ok = g.cur >= g.need; } else if (g.k === 'many') { g.cur = al.length; ok = g.cur >= g.need; } else if (g.k === 'era') { g.cur = Math.floor(Math.max(...al.map(x => x.tech))); ok = g.cur >= g.need; }
-    if (ok && this.stats.bless + this.stats.smite === g.acts) { this.say('goal', `${g.text}——時勢自成，未假天手，無賞。`, { imp: 1 }); this.newGoal(); } else if (ok) { this.power = Math.min(100, this.power + 35); this.stats.goals = (this.stats.goals || 0) + 1; this.say('goal', `天意已成——${g.text}。神力 +35`, { imp: 2 }); this.fx.push({ k: 'goal' }); this.newGoal(); } else if (bad) { this.say('goal', `天意未竟——${g.text}。`, { imp: 1 }); this.newGoal(); }
-  }
   // ---- 神蹟 ---- 回傳 {ok, why, ...}
   provAt(x, y) { const X = x | 0, Y = y | 0; if (X < 0 || Y < 0 || X >= this.w.W || Y >= this.w.H) return null; const i = this.w.pid[Y * this.w.W + X]; return i < 0 ? null : this.P[i]; }
   can(k, x, y) { const d = POW[k]; if (!this.free && this.power < d.c) return '神力不足'; if (d.global) return ''; const p = this.provAt(x, y); if (!p) return k === 'bolt' || k === 'meteor' ? '' : '請選陸地'; if ((k === 'hero' || k === 'wisdom' || k === 'peace') && p.own < 0) return '此地無主'; if (k === 'peace' && !this.warsOf(p.own).length) return '該國並無戰事'; return ''; }
@@ -325,26 +300,23 @@ class Sim {
     const c = this.provAt(x, y), hit = [], nat = new Map(), R = d.r; if (R) for (const q of this.P) { const w = W[q.id], dd = Math.hypot(w.x - x, w.y - y); if (dd < R || q === c) { const f = q === c ? 1 : Math.max(.25, 1 - dd / R * .75); hit.push([q, f]); if (q.own >= 0) nat.set(q.own, (nat.get(q.own) || 0) + f); } } else if (c) { hit.push([c, 1]); if (c.own >= 0) nat.set(c.own, 1.5); }
     const N = c && c.own >= 0 ? this.nats[c.own] : null; let msg = '';
     const armies = (rad, f) => { for (const n of this.nats) if (n.alive) for (const a of n.armies) { const q = this.armyPos(a); if (Math.hypot(q[0] - x, q[1] - y) < rad) f(a, n); } };
-    if (k === 'rain') { for (const [p, f] of hit) { p.dry = 0; p.rain = Math.max(p.rain, 5 + (f * 5 | 0)); p.unrest = Math.max(0, p.unrest - 18 * f); } for (const [i] of nat) this.nats[i].grain = Math.min(36, (this.nats[i].grain || 0) + 8); this.locusts = this.locusts.filter(l => Math.hypot(l.x - x, l.y - y) > R); msg = `甘霖降於${c.name}，百姓歡騰。`; }
-    if (k === 'fertile') { for (const [p, f] of hit) { p.fert = Math.min(1.5, p.fert + .22 * f); p.ruin *= .5; } for (const [i] of nat) this.nats[i].grain = Math.min(36, (this.nats[i].grain || 0) + 5); msg = `${c.name}一夜草木繁茂，地成沃土。`; }
+    const starve = v => { for (const [i, f] of nat) { const n = this.nats[i]; n.grain = Math.max(0, n.grain - v * Math.min(1, f / Math.max(1, n.np * .3))); } };
+    if (k === 'rain') { for (const [p, f] of hit) { p.dry = 0; p.rain = Math.max(p.rain, 5 + (f * 5 | 0)); p.unrest = Math.max(0, p.unrest - 22 * f); p.pop *= 1 + .06 * f; } for (const [i] of nat) this.nats[i].grain = Math.min(36, (this.nats[i].grain || 0) + 8); this.locusts = this.locusts.filter(l => Math.hypot(l.x - x, l.y - y) > R); msg = `甘霖降於${c.name}，百姓歡騰。`; }
+    if (k === 'fertile') { for (const [p, f] of hit) { p.fert = Math.min(1.5, p.fert + .22 * f); p.ruin *= .5; p.pop *= 1 + .14 * f; p.unrest = Math.max(0, p.unrest - 12 * f); } for (const [i] of nat) this.nats[i].grain = Math.min(36, (this.nats[i].grain || 0) + 5); msg = `${c.name}一夜草木繁茂，地成沃土。`; }
     if (k === 'ore') { c.ore = Math.min(2.5, c.ore + 1.3); if (N) { N.gold += 40; for (const a of N.armies) a.gen.sk = Math.min(1.7, a.gen.sk + .05); for (const j in N.nb || {}) this.addRel(N, this.nats[j], -9); N.iron = Math.min(2, (N.iron || 0) + .6); } msg = `${c.name}現靈礦，四方覬覦。`; }
     if (k === 'heal') { for (const [p, f] of hit) { if (p.plague) nat.set(p.own, (nat.get(p.own) || 0) + 1); p.plague = 0; p.immune = 40; p.unrest = Math.max(0, p.unrest - 12 * f); } msg = `祥光拂過${c.name}，疫氣盡散。`; }
-    if (k === 'hero') { const a = N.armies.filter(a => !a.gen.hero).sort((p, q) => q.str - p.str)[0], nm = this.genName(N); if (a) { a.gen = { name: nm, sk: 1.6, hero: 1 }; a.str = Math.max(a.str * 1.3, a.max * 1.2); a.mor = 1; } else N.hero++; N.man += N.pop * .04; msg = `將星降世，{n${N.id}}得名將${nm}。`; }
-    if (k === 'wisdom') { N.tech = Math.min(6.99, N.tech + .4); msg = `{n${N.id}}賢者夜夢天書，百工大進。`; }
+    if (k === 'hero') { const a = N.armies.filter(a => !a.gen.hero).sort((p, q) => q.str - p.str)[0], nm = this.genName(N); if (a) { a.gen = { name: nm, sk: 1.6, hero: 1 }; a.str = Math.max(a.str * 1.3, a.max * 1.2) + N.pop * .05 + 4; a.max = Math.max(a.max, a.str); a.mor = 1; } else { N.hero++; this.newArmy(N, N.capital, N.pop * .06 + 5); } N.man += N.pop * .04; msg = `將星降世，{n${N.id}}得名將${nm}。`; }
+    if (k === 'wisdom') { N.tech = Math.min(6.99, N.tech + .4); for (const p of this.P) if (p.own === N.id) { p.fort = Math.max(p.fort, Math.min(1.25, .5 + N.tech * .16)); p.unrest = Math.max(0, p.unrest - 10); } msg = `{n${N.id}}賢者夜夢天書，百工大進。`; }
     if (k === 'peace') { for (const w of this.warsOf(N.id)) { this.endWar(w, true); for (const i of [w.a, w.b]) nat.set(i, 1); } msg = `天降異象，{n${N.id}}與敵國皆懼而罷兵。`; }
-    if (k === 'drought') { for (const [p, f] of hit) { p.dry = Math.max(p.dry, 4 + (f * 6 | 0)); p.rain = 0; p.unrest = Math.min(99, p.unrest + 14 * f); } msg = `${c.name}赤日當空，赤地千里。`; }
-    if (k === 'flood') { for (const [p, f] of hit) if (f > .4 || W[p.id].riv > 3) { p.flood = 4; p.dry = 0; p.pop *= 1 - .22 * f; p.ruin = Math.min(1, p.ruin + .4 * f); p.fort *= 1 - .4 * f; } armies(R, a => { a.str *= .6; }); msg = `大水漫過${c.name}，城郭半沒。`; }
+    if (k === 'drought') { for (const [p, f] of hit) { p.dry = Math.max(p.dry, 4 + (f * 6 | 0)); p.rain = 0; p.unrest = Math.min(99, p.unrest + 20 * f); } starve(20); msg = `${c.name}赤日當空，赤地千里。`; }
+    if (k === 'flood') { for (const [p, f] of hit) if (f > .4 || W[p.id].riv > 3) { p.flood = 4; p.dry = 0; p.pop *= 1 - .22 * f; p.ruin = Math.min(1, p.ruin + .4 * f); p.fort *= 1 - .4 * f; } armies(R, a => { a.str *= .55; }); starve(12); msg = `大水漫過${c.name}，城郭半沒。`; }
     if (k === 'locust') { this.locusts.push({ x, y, life: 22, vx: r.r(-1, 1), vy: r.r(-1, 1) }); msg = `蝗群遮天，起於${c.name}。`; }
-    if (k === 'plague') { for (const [p, f] of hit) { p.plague = Math.max(p.plague, f); p.immune = 0; } msg = `疫起${c.name}，十室九空。`; }
+    if (k === 'plague') { for (const [p, f] of hit) { p.plague = Math.max(p.plague, f); p.immune = 0; p.unrest = Math.min(99, p.unrest + 10 * f); } armies(16, a => { a.str *= .65; a.mor = .5; }); msg = `疫起${c.name}，十室九空。`; }
     if (k === 'bolt') { let hitA = null; armies(6, (a, n) => { a.str *= .45; a.mor = .3; hitA = [a, n]; if (r.chance(.5)) { const o = a.gen.name; a.gen = { name: this.genName(n), sk: .85, hero: 0 }; hitA.push(o); } nat.set(n.id, 1.5); }); if (c) { c.ruin = Math.min(1, c.ruin + .1); c.unrest += 6; } msg = hitA ? (hitA[2] ? `天雷劈殺{n${hitA[1].id}}主將${hitA[2]}，三軍潰散！` : `天雷擊中{n${hitA[1].id}}大軍，折損過半。`) : c ? `天雷擊於${c.name}。` : '天雷落入海中。'; }
-    if (k === 'quake') { for (const [p, f] of hit) { p.ruin = Math.min(1, p.ruin + .75 * f); p.fort *= 1 - .85 * f; p.pop *= 1 - .16 * f; p.dev *= 1 - .5 * f; p.unrest = Math.min(99, p.unrest + 12 * f); } msg = `${c.name}地動山搖，城垣盡毀。`; }
+    if (k === 'quake') { for (const [p, f] of hit) { p.ruin = Math.min(1, p.ruin + .75 * f); p.fort *= 1 - .85 * f; p.pop *= 1 - .16 * f; p.dev *= 1 - .5 * f; p.unrest = Math.min(99, p.unrest + 18 * f); if (p.own >= 0 && this.nats[p.own].capital === p.id) this.nats[p.own].gold *= .3; } armies(R, a => { a.str *= .75; }); msg = `${c.name}地動山搖，城垣盡毀。`; }
     if (k === 'meteor') { for (const [p, f] of hit) { p.ruin = 1; p.scar = Math.max(p.scar, f); p.pop *= 1 - .7 * f; p.fort *= .1; p.dev = 0; p.unrest = Math.min(99, p.unrest + 20 * f); } armies(R, a => { a.str *= .15; }); if (c) c.ore = Math.min(2.5, c.ore + 1); this.edit({ k: 'crater', x, y }); msg = c ? `天外飛星墜於${c.name}，萬物俱焚。` : '飛星墜海，巨浪滔天。'; if (c && c.own >= 0 && c.id === N.capital && r.chance(.6)) { const o = N.ruler.name; N.ruler = this.mkRuler(N, true); N.mand -= 15; msg += `{n${N.id}}${o}殞命。`; } }
     if (k === 'mount') { const e = { k: 'mount', x, y, a: r.f() * 3.14 }; this.edit(e); for (const [p, f] of hit) { p.mt = Math.min(1, p.mt + .6 * f); p.fert *= 1 - .25 * f; p.pop *= 1 - .1 * f; for (const l of W[p.id].nb) { l.hard += 3 * f; const m = W[l.id].nb.find(z => z.id === p.id); if (m) m.hard += 3 * f; } } this.routes.clear(); msg = `${c.name}巨嶽拔地而起。`; }
     if (k === 'winter') { this.winter = 56; msg = '天候驟變，寒世降臨。'; for (const n of this.alive()) nat.set(n.id, .5); }
-    // 天人感應
-    const sum = [...nat.values()].reduce((a, b) => a + b, 0) || 1;
-    for (const [i, f] of nat) { if (i < 0) continue; const n = this.nats[i], z = Math.min(1, .35 + f / sum) * Math.min(1.5, .6 + d.c / 30); const fv = n.godless ? 2 : d.good ? 9 : n.love > -20 ? 4 : -10; n.faith = Math.max(0, Math.min(100, n.faith + fv * z)); if (d.good) { n.mand = Math.min(100, n.mand + 9 * z); n.love = Math.min(100, n.love + 16 * z); } else { n.mand = Math.max(0, n.mand - 13 * z); n.love = Math.max(-100, n.love - 18 * z); } }
-    for (const q of this.prayers.slice()) if (q.want.includes(k) && (nat.has(q.on))) { this.prayers = this.prayers.filter(z => z !== q); const n = this.nats[q.n]; n.faith = Math.min(100, n.faith + 20); n.love = Math.min(100, n.love + 25); n.mand = Math.min(100, n.mand + 9); this.stats.ans = (this.stats.ans || 0) + 1; this.power = Math.min(100, this.power + 12); this.fx.push({ k: 'prayend', p: q, ok: 1 }); msg += `{n${n.id}}之願得償，舉國敬拜。`; }
     this.fx.push({ k: 'cast', what: k, x, y, r: d.r }); this.say(d.good ? 'bless' : 'smite', msg, { imp: 2, p: c ? c.id : undefined, n: N ? N.id : undefined, god: 1 }); this.recount(); return { ok: true, msg };
   }
   stepLocust() { for (const l of this.locusts) { l.life--; let b = null, bs = -1; for (const p of this.P) { const w = this.w.provs[p.id], d = Math.hypot(w.x - l.x, w.y - l.y); if (d < 30) { const s = p.pop * p.fert / (8 + d) * (p.eaten > this.t ? .05 : 1); if (s > bs) { bs = s; b = w; } if (d < 9) { p.pop *= .965; p.unrest = Math.min(99, p.unrest + 3); p.eaten = this.t + 16; p.ruin = Math.min(1, p.ruin + .04); } } } if (b) { const d = Math.hypot(b.x - l.x, b.y - l.y) || 1, s = Math.min(3.2, d); l.x += (b.x - l.x) / d * s; l.y += (b.y - l.y) / d * s; } } this.locusts = this.locusts.filter(l => l.life > 0); }
@@ -354,8 +326,8 @@ class Sim {
   edit(e) { this.edits.push(e); this.applyEdit(e); this.fx.push({ k: 'terrain', e }); }
   applyEdit(e) { const { h, W, H, pid } = this.w, nz = this.nz || (this.nz = G.World.makeNoise(makeRng(this.seed + 9))); const R = e.k === 'crater' ? 8 : 15; for (let y = Math.max(0, e.y - R | 0); y < Math.min(H, e.y + R); y++) for (let x = Math.max(0, e.x - R | 0); x < Math.min(W, e.x + R); x++) { const i = y * W + x, dx = x - e.x, dy = y - e.y; if (e.k === 'crater') { const d = Math.hypot(dx, dy) / 5; if (d < 1.6) { const v = d < 1 ? (d * d - 1) * 2 + .55 : .55 * Math.max(0, 1 - (d - 1) / .6); h[i] = pid[i] >= 0 ? Math.max(.15, h[i] + v) : Math.min(-.3, h[i] + v); } } else { const c = Math.cos(e.a), s = Math.sin(e.a), u = (dx * c + dy * s) / 14, v = (-dx * s + dy * c) / 6.5, d = u * u + v * v; if (d < 1 && pid[i] >= 0) h[i] += (1 - d) * (1 - d) * (8 + 7 * nz.ridge(x * .09, y * .09, 3)); } } }
   // ---- 存檔 ----
-  save() { const o = {}; for (const k of ['seed', 't', 'free', 'nats', 'wars', 'prayers', 'hist', 'snap', 'edits', 'locusts', 'power', 'winter', 'nextArmy', 'stats', 'unified', 'nameUsed', 'goal', 'goalN', 'eraSeen', 'P', 'lastWar']) o[k] = this[k]; o.log = this.log.slice(-400); o.rs = this.rng.s; o.hard = this.w.provs.map(p => p.nb.map(e => +e.hard.toFixed(2))); return JSON.stringify(o, (k, v) => typeof v === 'number' && !Number.isInteger(v) ? +v.toFixed(4) : v); }
-  static load(str) { const o = JSON.parse(str), s = new Sim(o.seed, { free: o.free }); for (const k in o) if (k !== 'rs' && k !== 'hard') s[k] = o[k]; s.rng.s = o.rs; o.hard.forEach((l, i) => l.forEach((h, j) => s.w.provs[i].nb[j].hard = h)); for (const e of s.edits) s.applyEdit(e); s.fx = []; for (const n of s.nats) for (const [k, v] of Object.entries({ grain: 18, iron: 1, need: '', ksum: 0, osum: 0, refT: 0, upk: 1 })) if (n[k] === undefined) n[k] = v; for (const n of s.nats) { n.press = n.press || {}; n.ref = n.ref || {}; } s.recount(); s.big = s.alive().sort((a, b) => b.pop - a.pop)[0]; s.tot = s.P.filter(p => p.own >= 0).length; for (const n of s.alive()) n.nb = s.neighbors(n); return s; }
+  save() { const o = {}; for (const k of ['seed', 't', 'free', 'nats', 'wars', 'hist', 'snap', 'edits', 'locusts', 'power', 'winter', 'nextArmy', 'stats', 'unified', 'nameUsed', 'eraSeen', 'P', 'lastWar']) o[k] = this[k]; o.log = this.log.slice(-400); o.rs = this.rng.s; o.hard = this.w.provs.map(p => p.nb.map(e => +e.hard.toFixed(2))); return JSON.stringify(o, (k, v) => typeof v === 'number' && !Number.isInteger(v) ? +v.toFixed(4) : v); }
+  static load(str) { const o = JSON.parse(str), s = new Sim(o.seed, { free: o.free }); for (const k in o) if (k !== 'rs' && k !== 'hard') s[k] = o[k]; s.rng.s = o.rs; o.hard.forEach((l, i) => l.forEach((h, j) => s.w.provs[i].nb[j].hard = h)); for (const e of s.edits) s.applyEdit(e); s.fx = []; delete s.prayers; delete s.goal; delete s.goalN; for (const n of s.nats) { delete n.faith; delete n.love; delete n.godless; if (n.ruler && n.ruler.trait === '敬天') n.ruler.trait = '勤政'; } for (const n of s.nats) for (const [k, v] of Object.entries({ grain: 18, iron: 1, need: '', ksum: 0, osum: 0, refT: 0, upk: 1 })) if (n[k] === undefined) n[k] = v; for (const n of s.nats) { n.press = n.press || {}; n.ref = n.ref || {}; } s.recount(); s.big = s.alive().sort((a, b) => b.pop - a.pop)[0]; s.tot = s.P.filter(p => p.own >= 0).length; for (const n of s.alive()) n.nb = s.neighbors(n); return s; }
 }
 G.Sim = Sim; G.SimData = { ERAS, CUL, PAL, TRAITS, POW };
 })(globalThis);

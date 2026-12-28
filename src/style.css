@@ -6,7 +6,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#gl{touch-act
 #vig{position:fixed;inset:0;background:radial-gradient(120% 95% at 50% 46%,transparent 58%,rgba(8,26,34,.42))}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #load{position:fixed;inset:0;background:#0d2628;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:50;transition:opacity .7s}#load b{font-size:44px;letter-spacing:.12em}#load span{color:var(--dim)}
-#hud{position:fixed;inset:0;pointer-events:none;z-index:2}#title{z-index:3}#hud button,#hud #rank,#hud #feed>div,#hud #card,#hud #goal>div{pointer-events:auto}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2}#title{z-index:3}#hud button,#hud #rank,#hud #feed>div,#hud #card{pointer-events:auto}
 #share{position:absolute;left:0;right:0;top:0;height:22px;display:flex;background:rgba(13,38,40,.75);overflow:hidden}
 #share i{height:100%;transition:flex-grow .8s;flex:0 0 0;min-width:0;font-style:normal;font-size:13px;line-height:21px;text-align:center;white-space:nowrap;overflow:hidden;color:#fff;text-shadow:0 1px 2px #0009;box-shadow:inset -1px 0 #0004;cursor:pointer;pointer-events:auto}
 #top{position:absolute;top:32px;left:12px;display:flex;gap:8px;align-items:stretch}
@@ -15,8 +15,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 #spd{overflow:hidden}#spd button{width:42px;height:44px;color:var(--dim)}#spd button.on{background:#e9f2ea;color:#12302f}
 .pz{display:inline-block;width:12px;height:14px;border:solid currentColor;border-width:0 4px;vertical-align:-2px}
 .tb{padding:0 14px}.tb:hover,#spd button:not(.on):hover{background:var(--p2)}#mGo{display:none}
-#goal{position:absolute;top:32px;left:50%;transform:translateX(-50%)}
-#goal>div{background:var(--p);border-radius:8px;height:44px;padding:0 6px 0 14px;display:flex;align-items:center;gap:10px;white-space:nowrap;position:relative;overflow:hidden}#goal em{font-style:normal;color:var(--gold)}#goal small{color:var(--dim);font-size:14px}#goal button{height:32px;padding:0 10px;border-radius:6px;color:var(--dim)}#goal button:hover{background:var(--p2);color:var(--ink)}#goal u{position:absolute;left:0;bottom:0;height:3px;background:var(--gold);transition:width .5s}
+
+
 #rank{position:absolute;right:12px;top:32px;width:232px;max-height:calc(100% - 180px);overflow-y:auto;background:var(--p);border-radius:10px;padding:6px;scrollbar-width:none}
 #rank button{display:grid;grid-template-columns:12px 1fr auto;gap:2px 9px;align-items:center;width:100%;text-align:left;padding:6px 8px;border-radius:7px;min-height:44px}#rank button:hover,#rank button.on{background:var(--p2)}
 #rank s{width:12px;height:26px;border-radius:3px;grid-row:1/3}#rank b{font-weight:400;font-size:17px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rank em{font-style:normal;font-size:17px;line-height:1.2}#rank small{grid-column:2/4;font-size:13px;line-height:1.25;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rank .nd{font-style:normal;font-size:13px;background:#b23a28;border-radius:4px;padding:1px 5px;margin-right:6px;vertical-align:1px}#rank .rb{background:#8a6a00}#rank .w{color:var(--bad)}
@@ -29,7 +29,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 #pw{display:flex;gap:6px;pointer-events:auto}#pw .gp{display:flex;gap:5px;padding:5px;border-radius:12px;background:var(--p)}
 #pw button{width:54px;height:80px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;position:relative;transition:transform .12s,background .12s}
 #pw b{font-size:25px;font-weight:400;line-height:36px;width:38px;height:38px;border-radius:8px;background:#1f7d61;color:#f2fff6;box-shadow:inset 0 0 0 1px #ffffff40}#pw .bad b{background:#b23a28;color:#fff3ec}#pw span{font-size:13px;line-height:17px}#pw small{font-size:12px;line-height:14px;color:var(--gold)}
-#pw button:hover{background:var(--p2)}#pw button.on{background:#e9f2ea;color:#12302f;transform:translateY(-8px)}#pw button.on small{color:#8a5a00}#pw button.no{opacity:.42}#pw button.ask b{box-shadow:0 0 0 3px var(--gold);animation:ask 1s infinite alternate}@keyframes ask{to{box-shadow:0 0 0 5px #ffd56a55}}
+#pw button:hover{background:var(--p2)}#pw button.on{background:#e9f2ea;color:#12302f;transform:translateY(-8px)}#pw button.on small{color:#8a5a00}#pw button.no{opacity:.42}@keyframes ask{to{box-shadow:0 0 0 5px #ffd56a55}}
 #tip{position:absolute;bottom:128px;left:50%;transform:translateX(-50%);background:#e9f2ea;color:#12302f;border-radius:8px;padding:7px 14px;max-width:92vw;text-align:center;box-shadow:0 4px 16px #0005}#tip b{font-weight:400;font-size:18px}#tip em{font-style:normal;color:#a22d1c}
 #card{position:absolute;right:252px;top:88px;width:310px;background:var(--p);border-radius:10px;padding:14px 16px;font-size:15px}#card h3{margin:0 30px 2px 0;font-weight:400;font-size:24px;line-height:1.3}#card .x{position:absolute;right:4px;top:4px;width:40px;height:40px;font-size:22px;color:var(--dim)}
 #card dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0}#card dt{color:var(--dim)}#card dd{margin:0}.mt{display:inline-block;width:110px;height:8px;border-radius:4px;background:#0007;vertical-align:1px;overflow:hidden;margin-right:7px}.mt i{display:block;height:100%}
@@ -47,11 +47,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 .row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--ln);flex-wrap:wrap}.row input{width:200px;accent-color:var(--good)}.how{color:var(--dim);margin:12px 0 0;padding-left:1.2em}.how b{color:var(--ink);font-weight:400}
 #rep{z-index:3;position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--p);border-radius:12px;padding:12px 18px;display:flex;gap:14px;align-items:center;width:min(720px,94vw)}#rep b{font-weight:400;font-size:26px;white-space:nowrap;width:6em}#rep input{flex:1;min-width:60px;accent-color:var(--gold)}#rep button{background:var(--p2);border-radius:7px;min-height:42px;padding:0 13px;white-space:nowrap}
 #tabs{display:none;pointer-events:auto}
-@media(max-width:1180px){#goal{top:84px;left:12px;transform:none}#pw button{width:47px}}
+@media(max-width:1180px){#pw button{width:47px}}
 @media(max-width:820px){#hud.aim #feed{display:none}
 #top{left:8px;right:8px;top:28px;gap:5px}#when{padding:0 9px;gap:6px;flex:1;min-width:0;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.1}#yr{font-size:17px}#era{font-size:13px}#spd button{width:33px}.tb{padding:0 9px;font-size:15px}#mGo{display:flex}
-#goal{left:8px;right:8px;top:78px}#goal>div{height:36px;font-size:14px;padding-left:10px;gap:7px}#goal small{font-size:13px;margin-left:auto}#goal em{overflow:hidden;text-overflow:ellipsis}#goal button{padding:0 6px;font-size:13px}
-#rank{display:none;top:120px;right:8px;max-height:calc(100% - 340px)}#rank.show{display:block}#card{right:8px;left:8px;top:120px;width:auto}
+
+#rank{display:none;top:80px;right:8px;max-height:calc(100% - 340px)}#rank.show{display:block}#card{right:8px;left:8px;top:80px;width:auto}
 #feed{left:8px;right:8px;bottom:200px;width:auto}#feed>div{font-size:14px;padding:3px 9px}#feed>div.i3{font-size:15px}
 #bar{padding:6px 0 8px;gap:0;flex-direction:column;align-items:stretch}#mana{width:auto;height:20px;margin:0 10px 6px;order:-1}#mv{width:100%;height:18px;border-radius:9px;box-shadow:0 0 0 2px #e9f2ea}#mv i{left:0;right:auto;top:0;height:100%!important;width:50%;background:linear-gradient(90deg,#2a9c98,#8ff0dc);box-shadow:2px 0 0 #d6fff4}#mn{font-size:14px;top:-1px;line-height:20px;text-align:left;left:10px}#mana span{top:-1px;line-height:20px;text-align:left;left:42px}
 #tabs{display:flex;gap:6px;padding:0 8px;height:40px}#tabs button{flex:1;background:var(--p);border-radius:9px 9px 0 0;color:var(--dim);font-size:17px}#tabs button.on{background:#1f7d61;color:#fff}#tabs button[data-t="1"].on{background:#b23a28}
@@ -60,4 +60,4 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 #title p{font-size:16px}.opt button{padding:9px 14px}#mbox{padding:16px}#river{height:220px}#rep{flex-wrap:wrap;gap:8px}#rep input{order:3;flex-basis:100%}
 }
 @media(max-height:560px){#feed>div:nth-last-child(n+3){display:none}#title{gap:7px}#title h1{font-size:52px}}
-@media(prefers-reduced-motion:reduce){#pw button.ask b,#feed>div{animation:none}}
+@media(prefers-reduced-motion:reduce){}
