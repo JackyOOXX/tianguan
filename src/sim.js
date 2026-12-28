@@ -17,9 +17,9 @@ const TRAITS = { 好戰: { ag: .5 }, 雄略: { ag: .25, mar: .25 }, 仁厚: { ag
 const TN = Object.keys(TRAITS);
 
 const POW = {
-  rain: { n: '甘霖', c: 10, good: 1, r: 22, d: '解旱滅蝗，數年豐收' },
+  rain: { n: '甘霖', c: 10, good: 1, r: 22, d: '解旱滅蝗，數年豐收，補充存糧' },
   fertile: { n: '沃土', c: 22, good: 1, r: 13, d: '永久提高土地肥力' },
-  ore: { n: '靈礦', c: 20, good: 1, r: 0, d: '賜一州礦脈，財源與兵甲俱增' },
+  ore: { n: '靈礦', c: 20, good: 1, r: 0, d: '賜一州礦脈，解缺鐵，兵甲與財源俱增' },
   heal: { n: '祛疫', c: 12, good: 1, r: 26, d: '清除瘟疫，安定人心' },
   hero: { n: '降英才', c: 26, good: 1, r: 0, d: '該國得一位名將，義勇來投，領軍出征' },
   wisdom: { n: '啟迪', c: 30, good: 1, r: 0, d: '該國科技大進一步' },
@@ -67,7 +67,7 @@ class Sim {
   }
   mkColor() { const u = this.nats.filter(n => n.alive).map(n => n.color); let b = PAL[0], bs = -1; for (const c of PAL) { if (u.includes(c)) continue; const p = HEX(c); let d = 200; for (const x of u) { const q = HEX(x); d = Math.min(d, Math.hypot((p[0] - q[0]) * .8, p[1] - q[1], (p[2] - q[2]) * .7)); } d += this.rng.f() * 26; if (d > bs) { bs = d; b = c; } } return bs < 0 ? this.rng.pick(PAL) : b; }
   addNation(cul, cap, opt) {
-    const r = this.rng, n = { id: this.nats.length, alive: true, cul, color: this.mkColor(cul), name: '', capital: cap, tech: 0, gold: 20, mand: 55, love: 0, faith: 35, ex: 0, armies: [], rel: {}, truce: {}, ally: {}, born: this.t, peak: 1, np: 0, pop: 0, food: 1, coh: 1, hero: 0, godless: 0, natag: r.r(.3, 1), man: 5, lastPray: this.t, fsum: 0, isum: 0, usum: 0, era: 0, ate: [] };
+    const r = this.rng, n = { id: this.nats.length, alive: true, cul, color: this.mkColor(cul), name: '', capital: cap, tech: 0, gold: 20, mand: 55, love: 0, faith: 35, ex: 0, armies: [], rel: {}, truce: {}, ally: {}, born: this.t, peak: 1, np: 0, pop: 0, food: 1, coh: 1, hero: 0, godless: 0, natag: r.r(.3, 1), man: 5, lastPray: this.t, fsum: 0, isum: 0, usum: 0, era: 0, ate: [], grain: 18, iron: 1, need: '', ksum: 0, osum: 0, press: {}, ref: {}, refT: this.t };
     Object.assign(n, opt || {}); n.name = n.name || this.mkName(cul); this.nats.push(n); n.ruler = this.mkRuler(n); return n;
   }
   initNats(k) {
@@ -90,8 +90,9 @@ class Sim {
   warsOf(id) { return this.wars.filter(w => w.a === id || w.b === id); }
   rel(a, b) { return a.rel[b.id] || 0; }
   addRel(a, b, v) { const x = Math.max(-100, Math.min(100, (a.rel[b.id] || 0) + v)); a.rel[b.id] = x; b.rel[a.id] = x; }
-  might(n) { let s = 0; for (const a of n.armies) s += a.str; return (s + n.man * .6) * (1 + n.tech * .3) * (.7 + n.mand / 170) * n.ruler.mar; }
-  seaRange(n) { return n.tech < .7 ? (n.cul === 2 ? 16 : 0) : (12 + n.tech * 12) * (n.cul === 2 ? 1.6 : 1); }
+  arm(n) { return n.tech < .8 ? 1 : .78 + .24 * Math.min(1.1, n.iron === undefined ? 1 : n.iron); }
+  might(n) { let s = 0; for (const a of n.armies) s += a.str; return (s + n.man * .6) * (1 + n.tech * .3) * (.7 + n.mand / 170) * n.ruler.mar * this.arm(n); }
+  seaRange(n) { return n.tech < .7 ? (n.cul === 2 ? 16 : 0) : (12 + n.tech * 12) * (n.cul === 2 ? 1.6 : 1) + ((n.ref && n.ref.遠航) || 0) * 16; }
   links(pid, n) { const w = this.w.provs[pid], o = w.nb.map(e => ({ id: e.id, d: 13 + e.hard * 3.2, sea: 0 })), R = this.seaRange(n); for (const s of w.sea) if (s.d <= R) o.push({ id: s.id, d: 14 + s.d * .8, sea: 1 }); return o; }
   getRoute(a, b, sea) { const k = Math.min(a, b) * 1000 + Math.max(a, b), kk = k + (sea ? .5 : 0); let r = this.routes.get(kk); if (!r) { r = route(this.w, Math.min(a, b), Math.max(a, b), !!sea); let L = 0; const c = [0]; for (let i = 2; i < r.length; i += 2) { L += Math.hypot(r[i] - r[i - 2], r[i + 1] - r[i - 1]); c.push(L); } r = { p: r, c, L }; this.routes.set(kk, r); } return r; }
   // ---- 軍隊 ----
@@ -117,7 +118,7 @@ class Sim {
         if (p.own === n.id || p.own < 0 || n.ally[p.own]) { // 補員
           const tgt = a.max; if (a.str < tgt && n.man > 0) { const d = Math.min(n.man, Math.max(.25, tgt * .09)); a.str = Math.min(tgt, a.str + d); n.man -= d; } a.mor = Math.min(1, a.mor + .09);
         } else if (en.has(p.own)) { // 圍城
-          const def = this.nats[p.own], f = (1.1 + p.fort * 1.7 + p.mt * 2.2) * (1 + def.tech * .33) * Math.sqrt(.35 + p.pop / 30) * (.75 + def.mand / 200) * (p.id === def.capital ? 1.7 : 1), pw = Math.sqrt(a.str) * (1 + n.tech * .36) * a.gen.sk * n.ruler.mar * (n.cul === 1 ? .9 : 1); p.by = n.id; p.siege += Math.min(.5, .27 * Math.pow(pw / f, 1.25)); a.str -= .04 + a.str * .012 * f / pw; p.pop *= .996; p.ruin = Math.min(1, p.ruin + .012); if (r.chance(.4)) this.fx.push({ k: 'siege', p: p.id, n: n.id });
+          const def = this.nats[p.own], f = (1.1 + p.fort * 1.7 + p.mt * 2.2) * (1 + def.tech * .33) * Math.sqrt(.35 + p.pop / 30) * (.75 + def.mand / 200) * (p.id === def.capital ? 1.7 : 1), pw = this.arm(n) * Math.sqrt(a.str) * (1 + n.tech * .36) * a.gen.sk * n.ruler.mar * (n.cul === 1 ? .9 : 1); p.by = n.id; p.siege += Math.min(.5, .27 * Math.pow(pw / f, 1.25)); a.str -= .04 + a.str * .012 * f / pw; p.pop *= .996; p.ruin = Math.min(1, p.ruin + .012); if (r.chance(.4)) this.fx.push({ k: 'siege', p: p.id, n: n.id });
           if (p.siege >= 1) this.capture(p, n, def, a); if (a.str < .5) this.killArmy(a); continue;
         } else { this.retreat(a); continue; }
         if (a.ret > 0) continue;
@@ -126,7 +127,7 @@ class Sim {
           const tk = {}; for (const b of n.armies) if (b !== a) { const g = b.path && b.path.length ? b.path[b.path.length - 1][0] : b.to >= 0 ? b.to : b.at; tk[g] = (tk[g] || 0) + 1; }
           const enemyAt = {}; for (const e of en) for (const b of this.nats[e].armies) { const g = b.to >= 0 ? b.to : b.at; enemyAt[g] = (enemyAt[g] || 0) + b.str * (1 + this.nats[e].tech * .3); }
           const me = a.str * (1 + n.tech * .3);
-          const pa = this.path(n, a.at, q => { const e = enemyAt[q.id] || 0; if (q.own === n.id) return e > 0 && e < me * 1.5 ? (tk[q.id] || 0) * 18 : -1; if (!en.has(q.own)) return -1; return Math.max(0, 45 + (e > me * 1.4 ? 70 : 0) + (tk[q.id] || 0) * 16 + q.fort * 7 + q.mt * 14 - (q.orig === n.id ? 12 : 0) - Math.min(20, q.pop * .12) - (q.id === this.nats[q.own].capital ? 8 : 0) + r.f() * 6); }, 260);
+          const pa = this.path(n, a.at, q => { const e = enemyAt[q.id] || 0; if (q.own === n.id) return e > 0 && e < me * 1.5 ? (tk[q.id] || 0) * 18 : -1; if (!en.has(q.own)) return -1; return Math.max(0, 45 + (e > me * 1.4 ? 70 : 0) + (tk[q.id] || 0) * 16 + q.fort * 7 + q.mt * 14 - (n.need && n.need.includes('鐵') && q.ore > .4 ? 18 : 0) - (n.grain < 5 ? q.fert * 12 : 0) - (q.orig === n.id ? 12 : 0) - Math.min(20, q.pop * .12) - (q.id === this.nats[q.own].capital ? 8 : 0) + r.f() * 6); }, 260);
           if (pa && pa.length) this.startMove(a, pa);
         } else if (p.own !== n.id) this.retreat(a);
         else if (++a.idle > 8 && r.chance(.12)) { a.idle = 0; const pa = this.path(n, a.at, q => q.own === n.id && this.isBorder(q) ? r.f() * 60 : -1, 80); if (pa && pa.length) this.startMove(a, pa); }
@@ -139,7 +140,7 @@ class Sim {
   isBorder(p) { return this.w.provs[p.id].nb.some(e => this.P[e.id].own !== p.own); }
   battle(a, b, A, B, w) {
     const r = this.rng, at = a.to < 0 ? a.at : b.to < 0 ? b.at : a.to, p = this.P[at];
-    const pw = (x, N) => x.str * (1 + N.tech * .42) * x.gen.sk * N.ruler.mar * (.5 + x.mor * .5) * (.75 + N.mand / 200) * (p.own === N.id ? 1.18 + p.mt * .5 : 1) * r.r(.75, 1.3);
+    const pw = (x, N) => this.arm(N) * x.str * (1 + N.tech * .42) * x.gen.sk * N.ruler.mar * (.5 + x.mor * .5) * (.75 + N.mand / 200) * (p.own === N.id ? 1.18 + p.mt * .5 : 1) * r.r(.75, 1.3);
     const x = pw(a, A), y = pw(b, B), win = x > y, k = Math.min(3, win ? x / y : y / x), tot = a.str + b.str, W = win ? a : b, L = win ? b : a, WN = win ? A : B, LN = win ? B : A;
     const lw = Math.min(W.str * .5, L.str * .34 / Math.sqrt(k)), ll = Math.min(L.str * .85, L.str * (.24 + .16 * k)); W.str -= lw; L.str -= ll; W.mor = Math.min(1, W.mor + .1); L.mor = Math.max(.2, L.mor - .4); a.fight = b.fight = 3;
     w.score += (win ? 1 : -1) * ll * 1.4; w.dead += lw + ll; WN.ex += lw * .25; LN.ex += ll * .5; LN.mand -= Math.min(4, ll * .25);
@@ -160,7 +161,7 @@ class Sim {
   }
   // ---- 每季 ----
   tick() {
-    this.t++; const q = this.t & 3; this.stepArmies(); this.stepSiegeDecay(); if (q === 0) this.yearly(); if (q === 2) this.politics(); this.stepLocust();
+    this.t++; const q = this.t & 3; this.stepArmies(); this.stepSiegeDecay(); if (q === 0) this.yearly(); if (q === 1 && this.big) { const al = this.alive(); this.diplomacy(al); this.nature(); this.makePrayer(al); } if (q === 2) this.politics(); this.stepLocust();
     this.power = this.free ? 100 : Math.min(100, this.power + this.powerRate() / 4); if (this.winter > 0) { this.winter--; if (!this.winter) this.say('sky', '寒世終結，冰雪消融。', { imp: 2 }); }
     for (const p of this.prayers) p.left--; const ex = this.prayers.filter(p => p.left <= 0); if (ex.length) { this.prayers = this.prayers.filter(p => p.left > 0); for (const p of ex) { const n = this.nats[p.n]; n.faith = Math.max(0, n.faith - 7); n.love -= 4; this.fx.push({ k: 'prayend', p, ok: 0 }); } }
   }
@@ -168,28 +169,34 @@ class Sim {
   stepSiegeDecay() { for (const p of this.P) if (p.siege > 0) { const by = p.by >= 0 ? this.nats[p.by] : null; if (!by || !by.armies.some(a => a.at === p.id && a.to < 0)) { p.siege -= .12; if (p.siege <= 0) { p.siege = 0; p.by = -1; } } } }
   yearly() {
     const r = this.rng, W = this.w.provs; this.recount();
-    for (const n of this.nats) { n.fsum = 0; n.isum = 0; n.usum = 0; }
+    for (const n of this.nats) { n.fsum = 0; n.isum = 0; n.usum = 0; n.ksum = 0; n.osum = 0; }
     for (const p of this.P) {
       const n = p.own >= 0 ? this.nats[p.own] : null, w = W[p.id], tech = n ? n.tech : 0, cold = this.winter > 0 ? .45 + .5 * Math.min(1, w.y / G.World.H * 1.1) - w.cold * .15 : 1;
-      let K = (6 + p.fert * 48) * this.sizeK(p) * (n ? 1 + tech * .42 : .28) * (p.rain > 0 ? 1.3 : 1) * (p.dry > 0 ? .5 : 1) * (p.flood > 0 ? .55 : 1) * (1 - p.ruin * .4) * cold * (1 + w.riv * .012 + (w.coastal ? .12 : 0)); if (n) K *= 1 + (TRAITS[n.ruler.trait].food || 0); p.cap = K;
+      let K = (6 + p.fert * 48) * this.sizeK(p) * (n ? 1 + tech * .42 + ((n.ref && n.ref.精耕) || 0) * .13 : .28) * (p.rain > 0 ? 1.3 : 1) * (p.dry > 0 ? .5 : 1) * (p.flood > 0 ? .55 : 1) * (1 - p.ruin * .4) * cold * (1 + w.riv * .012 + (w.coastal ? .12 : 0)); if (n) K *= 1 + (TRAITS[n.ruler.trait].food || 0); p.cap = K;
       const g = p.pop < K ? .028 * (1 - p.pop / K) : -.09 * Math.min(1, p.pop / K - 1); p.pop = Math.max(.8, p.pop * (1 + g)); p.food = K / p.pop;
       if (p.plague > 0) { p.pop *= 1 - .09 * p.plague; p.unrest += 3 * p.plague; p.plague -= .2 + tech * .03; if (p.plague <= 0) { p.plague = 0; p.immune = 40; } else for (const e of w.nb) { const o = this.P[e.id]; if (!o.plague && !o.immune && r.chance(.2 * Math.min(1, (o.pop + 4) / 30))) { o.plague = Math.min(1, p.plague + .15); this.fx.push({ k: 'plague', p: o.id }); } } }
       if (p.immune > 0) p.immune--; if (p.rain > 0) p.rain--; if (p.dry > 0) p.dry--; if (p.flood > 0) { p.flood--; if (!p.flood) p.fert = Math.min(1.5, p.fert + .05); } p.ruin = Math.max(0, p.ruin - (n ? .035 : .015)); if (p.scar > 0) p.scar = Math.max(0, p.scar - .012);
       if (!n) { p.unrest = 0; continue; }
       const atw = this.warsOf(n.id).length, c = W[n.capital], dist = Math.hypot(c.x - w.x, c.y - w.y), adm = 26 + n.tech * 13 + (n.cul === 0 ? 8 : 0), over = Math.max(0, dist - adm) * .06 + Math.max(0, n.np - 14 - n.tech * 5) * .1;
-      const age = (this.t - n.born) / 4, decay = n.np > 12 ? Math.min(3.2, Math.max(0, (this.t - (n.dyn || n.born)) / 4 - 160) * .010) : 0; let u = -4.4 + over * .36 + decay + (p.cul !== n.cul ? .7 : 0) + (p.orig >= 0 && p.orig !== n.id ? .5 : 0) + (p.food < .97 ? 4.5 : 0) + Math.min(30, n.ex) * .06 + (50 - n.mand) * .07 + (n.ruler.trait === '仁厚' ? -1.6 : 0) + (n.ruler.trait === '暴虐' ? 2.4 : 0) + (n.ruler.trait === '昏庸' ? 1.4 : 0); if (p.id === n.capital) u -= 4; p.unrest = Math.max(0, Math.min(100, p.unrest + u));
+      const age = (this.t - n.born) / 4, decay = n.np > 12 ? Math.min(3.2, Math.max(0, (this.t - (n.dyn || n.born)) / 4 - 160) * .010) : 0; let u = -4.4 + over * .36 + decay + (p.cul !== n.cul ? .7 : 0) + (p.orig >= 0 && p.orig !== n.id ? .5 : 0) + (p.food < .97 ? (n.grain > 0 ? 2.4 : 5) : n.grain <= 0 ? 1.6 : 0) + Math.min(30, n.ex) * .06 + (50 - n.mand) * .07 + (n.ruler.trait === '仁厚' ? -1.6 : 0) + (n.ruler.trait === '暴虐' ? 2.4 : 0) + (n.ruler.trait === '昏庸' ? 1.4 : 0); if (p.id === n.capital) u -= 4; p.unrest = Math.max(0, Math.min(100, p.unrest + u));
       p.dev = Math.min(1, p.dev + .008 - p.ruin * .02); if (p.dev < 0) p.dev = 0; const tf = Math.min(1, .15 + n.tech * .14) * (p.id === n.capital ? 1.25 : this.isBorder(p) ? 1 : .6); p.fort += (tf - p.fort) * .035; if (p.cul !== n.cul && this.t - p.since > 100 && r.chance(.02)) p.cul = n.cul; if (p.orig !== n.id && this.t - p.since > 160 && r.chance(.03)) p.orig = n.id;
-      n.isum += p.pop * (.05 + p.dev * .05 + n.tech * .012) + p.ore * 1.2 * (1 + n.tech * .3); n.usum += p.unrest; if (p.food < .97) n.fsum++;
+      n.isum += p.pop * (.05 + p.dev * .05 + n.tech * .012) + p.ore * 1.2 * (1 + n.tech * .3); n.usum += p.unrest; n.ksum += K; n.osum += p.ore; if (p.food < .97) n.fsum++;
       if (p.unrest >= 100) this.revolt(p, n);
     }
     this.recount(); const al = this.alive(); let mt = 0, tot = 0, big = null; for (const n of al) { mt = Math.max(mt, n.tech); tot += n.np; if (!big || n.pop > big.pop) big = n; } this.big = big; this.tot = tot;
     for (const n of al) { const T = TRAITS[n.ruler.trait], wars = this.warsOf(n.id).length;
-      n.gold = Math.min(400, n.gold + n.isum * (1 + (T.gold || 0)) - n.armies.reduce((s, a) => s + a.str, 0) * .16); if (n.gold < 0) { n.gold = 0; for (const a of n.armies) a.str *= .94; }
+      n.upk = n.armies.reduce((s, a) => s + a.str, 0) * (wars ? 1.65 : .8) * (1 + n.tech * .25); n.gold = Math.min(n.upk * 5 + 60, n.gold * .88 + n.isum * (1 + (T.gold || 0) + ((n.ref && n.ref.通商) || 0) * .2) - n.upk); if (n.gold < 0) { n.gold = 0; for (const a of n.armies) a.str *= .94; }
       const cap = n.pop * (.07 + n.tech * .008) + n.gold * .01; n.man = Math.min(cap, n.man + cap * .16);
-      n.tech = Math.min(6.99, n.tech + (.0044 + Math.min(.0022, n.pop * .0000045)) * (1 + (T.tech || 0) + (n.godless ? .3 : 0)) * (mt - n.tech > .3 ? 1.5 + (mt - n.tech) * .5 : 1) * (wars ? .92 : 1) * (.8 + n.mand / 250));
+      n.tech = Math.min(6.99, n.tech + (.0034 + Math.min(.0020, n.pop * .000004)) * (1 + (T.tech || 0) + (n.godless ? .3 : 0)) * (mt - n.tech > .3 ? 1.5 + (mt - n.tech) * .5 : 1) * (wars ? .92 : 1) * (.8 + n.mand / 250));
       const e = Math.floor(n.tech); if (e > (n.era || 0)) { n.era = e; if (!this.eraSeen) this.eraSeen = {}; const f = !this.eraSeen[e]; this.eraSeen[e] = 1; this.say('era', f ? `{n${n.id}}率先步入${ERAS[e]}時代！` : `{n${n.id}}進入${ERAS[e]}時代。`, { imp: f ? 3 : 1, n: n.id, p: n.capital }); this.fx.push({ k: 'era', n: n.id, e }); for (const p of this.provsOf(n.id)) this.dirty.add(p.id); }
       n.ex = Math.max(0, n.ex - (wars ? .35 : 2.6)); n.mand += (52 - n.mand) * .035 + (T.love || 0) * .45 - (n.fsum / Math.max(1, n.np)) * 1.6; n.mand = Math.max(0, Math.min(100, n.mand)); n.love += (0 - n.love) * .012; n.faith += (35 - n.faith) * .012 + (T.faith || 0) * .8 - n.tech * .03; n.faith = Math.max(0, Math.min(100, n.faith)); n.love = Math.max(-100, Math.min(100, n.love));
       if (!n.godless && n.love < -50 && n.faith < 45 && n.tech > .5) { n.godless = 1; this.say('faith', `{n${n.id}}屢遭天譴，憤而毀壇罷祀：「天不足畏！」`, { imp: 3, n: n.id, p: n.capital }); } else if (n.godless && n.love > 0) { n.godless = 0; this.say('faith', `{n${n.id}}重修祭壇，再度敬天。`, { imp: 2, n: n.id, p: n.capital }); }
+      // 資源：糧（可支月數）、鐵（供給／需求）、餉
+      const st = n.armies.reduce((s, a) => s + a.str, 0); if (n.grain === undefined) { n.grain = 18; n.iron = 1; n.need = ''; } if (!n.ref) { n.ref = {}; n.press = {}; n.refT = 0; } if (!n.ksum) n.ksum = n.pop;
+      n.grain = Math.max(0, Math.min(36, n.grain * .86 + (n.ksum - n.pop * .99 - st * (wars ? 2.6 : 1)) / Math.max(1, n.pop) * 15));
+      let ore = n.osum; for (const k in n.ally) { const m = this.nats[k]; if (m.alive && m.iron > 1.2) ore += (m.osum || 0) * .3; } n.iron = Math.min(2, ore / Math.max(.4, n.np * .17 * (.6 + n.tech * .14) / (1 + ((n.ref && n.ref.冶煉) || 0) * .45)));
+      const need = (n.grain < 3 ? '糧' : '') + (n.tech >= .8 && n.iron < .5 ? '鐵' : '') + (n.gold <= 0 && st > 1 ? '餉' : ''); if (n.grain <= 0) { n.ex += 1.2; for (const a of n.armies) a.str *= .95; }
+      if (need.includes('糧') && !n.need.includes('糧') && n.np > 3) this.say('need', `{n${n.id}}倉廩將空，軍民乏食。`, { imp: n === big ? 2 : 1, n: n.id, p: n.capital }); n.need = need; this.reform(n, wars, al);
       // 軍制
       const want = Math.min(6, 1 + Math.floor(n.np / 6) + (wars ? 1 : 0)), size = Math.max(2, n.pop * (.052 + n.tech * .004) / want); for (const a of n.armies) a.max = size * (a.gen.hero ? 1.25 : 1); if (n.armies.length < want && n.man > size * .4 && this.P[n.capital].own === n.id) { const s = Math.min(n.man, size * .6); n.man -= s; this.newArmy(n, n.capital, s); }
       if (!wars && n.armies.length > want) n.armies.pop();
@@ -197,9 +204,20 @@ class Sim {
       if (r.chance(wars ? .15 : .5 + n.np * .02)) this.colonize(n);
       const ru = n.ruler; ru.age++; if (ru.age >= ru.life) this.succession(n);
     }
-    this.diplomacy(al); this.nature(); this.makePrayer(al); this.checkUnify(al); this.checkGoal(al);
+    this.checkUnify(al); this.checkGoal(al);
     if (this.year % 3 === 0) this.snap.push([this.year, String.fromCharCode(...this.P.map(p => p.own + 40))]);
     if (this.year % 5 === 0) this.hist.push([this.year, al.map(n => [n.id, n.np, Math.round(n.pop)])]);
+  }
+  // 窮則變：短缺與強敵累積壓力，逼出變法；成敗看君主與國本
+  reform(n, wars, al) {
+    const p = n.press, add = (k, v) => { p[k] = Math.max(0, (p[k] || 0) + v); }; add('精耕', n.grain < 6 ? 1.6 : -.4); add('冶煉', n.need.includes('鐵') ? 1.1 : -.4); add('通商', n.gold < n.upk * .4 ? 1.3 : -.4);
+    let foe = 0; for (const w of this.warsOf(n.id)) foe = Math.max(foe, this.might(this.nats[w.a === n.id ? w.b : w.a]) / (this.might(n) + 1)); for (const k in n.nb || {}) if (this.nats[k].alive) foe = Math.max(foe, .6 * this.might(this.nats[k]) / (this.might(n) + 1)); add('軍制', foe > 1.5 && n.np > 2 ? 1 : -.4);
+    let free = 0; if (n.tech > .6 && n.np > 3) for (const q of this.P) if (q.own === n.id && this.w.provs[q.id].coastal) { free = 1; break; } add('遠航', free && !wars && Object.keys(n.nb || {}).length < 3 ? .8 : -.3);
+    if (this.t - n.refT < 170) return; let b = null; for (const k in p) if ((n.ref[k] || 0) < 4 && p[k] > 14 && (!b || p[k] > p[b])) b = k; if (!b || !this.rng.chance(.16)) return;
+    const t = n.ruler.trait, ok = this.rng.chance(.68 + (t === '崇學' || t === '雄略' ? .2 : 0) - (t === '昏庸' ? .35 : 0) + (n.mand - 50) * .004); n.refT = this.t; p[b] = 0; const why = { 精耕: '苦於乏糧', 冶煉: '苦於缺鐵', 通商: '國庫空虛', 軍制: '強敵壓境', 遠航: '陸上無地可拓' }[b], what = { 精耕: '興水利、行精耕', 冶煉: '創冶煉新法', 通商: '開市通商', 軍制: '變革軍制', 遠航: '造巨舶、圖遠航' }[b];
+    if (!ok) { n.mand = Math.max(0, n.mand - 9); this.say('reform', `{n${n.id}}${why}，${n.ruler.name}欲${what}，為舊族所阻，變法失敗。`, { imp: 1, n: n.id, p: n.capital }); return; }
+    n.ref[b] = (n.ref[b] || 0) + 1; n.tech = Math.min(6.99, n.tech + (b === '軍制' ? .16 : .13)); if (b === '精耕') n.grain = Math.min(36, n.grain + 10); if (b === '通商') n.gold += 40; if (b === '軍制') { n.man += n.pop * .03; for (const a of n.armies) a.gen.sk = Math.min(1.7, a.gen.sk + .12); } this.stats.reform = (this.stats.reform || 0) + 1;
+    this.say('reform', `{n${n.id}}${why}，${n.ruler.name}${what}，國勢一振。`, { imp: 2, n: n.id, p: n.capital }); this.fx.push({ k: 'reform', n: n.id, p: n.capital });
   }
   colonize(n) {
     let b = null, bs = .1; for (const p of this.P) { if (p.own !== n.id || p.pop < 9) continue; for (const l of this.links(p.id, n)) { const q = this.P[l.id]; if (q.own >= 0) continue; const s = q.fert + (l.sea ? -.15 : .1) + q.ore * .2 + this.rng.f() * .3 - q.mt * .3 - l.d * .004 + (this.w.provs[q.id].nb.filter(e => this.P[e.id].own === n.id).length) * .09; if (s > bs) { bs = s; b = [p, q]; } } } if (!b) return; const [p, q] = b; const m = Math.min(5, p.pop * .16); p.pop -= m; q.pop += m; q.cul = this.rng.chance(.75) ? n.cul : q.cul; q.orig = n.id; this.take(q, n, true, p.id); q.unrest = 5;
@@ -228,7 +246,7 @@ class Sim {
     this.wars = this.wars.filter(x => x !== w); const a = this.nats[w.a], b = this.nats[w.b], T = this.t + 4 * (forced ? 25 : 9 + this.rng.i(12)); a.truce[b.id] = T; b.truce[a.id] = T; this.addRel(a, b, 18); const d = w.ta - w.tb; if (!forced) { const win = d > 0 ? a : b, lo = d > 0 ? b : a; if (d) { win.mand = Math.min(100, win.mand + 5); lo.mand -= 4; } const y = Math.max(1, Math.round((this.t - w.t) / 4)); this.say('peace', d ? `{n${lo.id}}割 ${Math.abs(d)} 州求和，與{n${win.id}}罷兵，歷時 ${y} 年。` : `{n${a.id}}與{n${b.id}}交戰 ${y} 年，無功而和。`, { imp: Math.abs(d) > 3 ? 2 : 1, n: win.id, p: win.capital }); }
     for (const n of [a, b]) for (const m of n.armies) { m.path = null; if (m.to < 0 && this.P[m.at].own !== n.id) this.retreat(m); }
   }
-  neighbors(n) { const o = {}; for (const p of this.P) if (p.own === n.id) for (const l of this.links(p.id, n)) { const q = this.P[l.id].own; if (q >= 0 && q !== n.id) o[q] = (o[q] || 0) + (l.sea ? .4 : 1); } return o; }
+  neighbors(n) { const o = {}; const R = this.seaRange(n), W = this.w.provs, P = this.P; for (const p of P) if (p.own === n.id) { const w = W[p.id]; for (const e of w.nb) { const q = P[e.id].own; if (q >= 0 && q !== n.id) o[q] = (o[q] || 0) + 1; } for (const e of w.sea) if (e.d <= R) { const q = P[e.id].own; if (q >= 0 && q !== n.id) o[q] = (o[q] || 0) + .4; } } return o; }
   diplomacy(al) {
     const big = this.big, tot = this.tot; const share = big ? big.np / Math.max(1, tot) : 0;
     for (const a of al) { const nb = this.neighbors(a); a.nb = nb; for (const k in nb) { const b = this.nats[k]; if (b.id < a.id && nb[k]) continue; const T = (TRAITS[a.ruler.trait].dip || 0) + (TRAITS[b.ruler.trait].dip || 0); this.addRel(a, b, -.7 * Math.min(4, nb[k]) + T + (a.cul === b.cul ? .8 : 0) - this.rel(a, b) * .035 + (share > .36 && a !== big && b !== big ? 2.2 : 0) + (share > .36 && (a === big || b === big) ? -1.6 : 0)); } }
@@ -238,9 +256,9 @@ class Sim {
     const r = this.rng, al = this.alive(); if (al.length < 2) return;
     for (const w of this.wars.slice()) { const a = this.nats[w.a], b = this.nats[w.b], y = (this.t - w.t) / 4, S = Math.abs(w.score), lo = w.score > 0 ? b : a, wi = w.score > 0 ? a : b, crush = lo.np <= 3 && this.might(wi) > this.might(lo) * 1.7; const won = w.score > 0 ? w.ta - w.tb : w.tb - w.ta; let p = wi.ex * .004 + Math.max(0, y - 4) * .012 * (wi.np > this.tot * .4 ? .4 : 1) + (won > 7 + wi.np * .25 ? .15 : 0); if (this.might(wi) > this.might(lo) * 1.35) p *= .35; if (crush) p = 0; if (y > 25) p += .2; if (!a.nb || (!a.nb[b.id] && y > 2)) p += .3; if (y > 1.5 && r.chance(p)) this.endWar(w); }
     if (this.year < 14) return;
-    for (const n of al) { if (!n.nb || !n.alive) continue; const wars = this.warsOf(n.id); if (wars.length > (n.np > 25 ? 1 : 0) || n.ex > 7) continue; const T = TRAITS[n.ruler.trait], ag = Math.max(.08, n.natag * .6 + (T.ag || 0) + .2 + (n.np > this.tot * .45 ? .55 : 0)), my = this.might(n), free = this.P.some(p => p.own < 0) ? .4 : 1; let best = null, bs = .55;
-      for (const k in n.nb) { const m = this.nats[k]; if (!m.alive || n.ally[k] || (n.truce[k] || 0) > this.t || this.atWar(n.id, m.id)) continue; let o = this.might(m); for (const q in m.ally) o += this.might(this.nats[q]) * .4; const busy = this.warsOf(m.id).length, s = Math.min(3.4, my / (o + 1)) * .5 + (busy ? .22 : 0) - this.rel(n, m) * .006 + (40 - m.mand) * .008 + (n.mand - 50) * .004 + (m === this.big && m.np > this.tot * .4 ? .25 : 0) + (m.np < 5 ? .35 : 0); if (s > bs && my > o * .95) { bs = s; best = m; } }
-      if (best && r.chance(ag * free * Math.min(.5, (bs - .5) * .42))) { const m = best, god = m.mand < 28 && n.faith > 30, why = god ? '替天行道' : m.np < 4 ? '併吞' : m === this.big ? '制霸' : this.rel(n, m) < -50 ? '宿怨' : '拓土'; const w = this.war(n, m, why); if (!w) continue; this.say('war', god ? `{n${m.id}}天命已失，{n${n.id}}以「替天行道」之名興兵！` : `{n${n.id}}${n.ruler.name}以${why}之名，向{n${m.id}}宣戰。`, { imp: 2, n: n.id, p: m.capital }); this.fx.push({ k: 'war', a: n.id, b: m.id }); for (const q in m.ally) { const c = this.nats[q]; if (c.alive && !n.ally[q] && r.chance(.65) && this.warsOf(c.id).length < 2) { if (this.war(c, n, '援盟')) this.say('war', `{n${c.id}}履行盟約，出兵助{n${m.id}}。`, { n: c.id, p: c.capital }); } } }
+    for (const n of al) { if (!n.nb || !n.alive) continue; const wars = this.warsOf(n.id); if (wars.length > (n.np > 25 ? 1 : 0) || n.ex > 7) continue; const T = TRAITS[n.ruler.trait], ag = Math.max(.08, n.natag * .6 + (T.ag || 0) + .2 + (n.np > this.tot * .45 ? .55 : 0)), my = this.might(n), free = this.P.some(p => p.own < 0) ? .4 : 1; let best = null, bs = .55; const hung = n.grain < 5, noFe = n.tech >= .8 && n.iron < .5, rich = {}; if (hung || noFe) for (const p of this.P) if (p.own >= 0 && p.own !== n.id && n.nb[p.own] && this.w.provs[p.id].nb.some(e => this.P[e.id].own === n.id)) { const v = rich[p.own] || (rich[p.own] = [0, 0]); if (p.fert > .6) v[0]++; if (p.ore > .4) v[1]++; }
+      for (const k in n.nb) { const m = this.nats[k]; if (!m.alive || n.ally[k] || (n.truce[k] || 0) > this.t || this.atWar(n.id, m.id)) continue; let o = this.might(m); for (const q in m.ally) o += this.might(this.nats[q]) * .4; const busy = this.warsOf(m.id).length, s = Math.min(3.4, my / (o + 1)) * .5 + (busy ? .22 : 0) - this.rel(n, m) * .006 + (40 - m.mand) * .008 + (n.mand - 50) * .004 + (m === this.big && m.np > this.tot * .4 ? .25 : 0) + (m.np < 5 ? .35 : 0) + (hung && rich[k] && rich[k][0] ? .55 : 0) + (noFe && rich[k] && rich[k][1] ? .65 : 0); if (s > bs && my > o * (rich[k] ? .82 : .95)) { bs = s; best = m; } }
+      if (best && r.chance((rich[best.id] ? 1.9 : 1) * ag * free * Math.min(.5, (bs - .5) * .42))) { const m = best, god = m.mand < 28 && n.faith > 30, rk = rich[m.id], why = god ? '替天行道' : rk && noFe && rk[1] ? '奪礦' : rk && hung && rk[0] ? '爭糧' : m.np < 4 ? '併吞' : m === this.big ? '制霸' : this.rel(n, m) < -50 ? '宿怨' : '拓土'; const w = this.war(n, m, why); if (!w) continue; this.say('war', god ? `{n${m.id}}天命已失，{n${n.id}}以「替天行道」之名興兵！` : `{n${n.id}}${n.ruler.name}以${why}之名，向{n${m.id}}宣戰。`, { imp: 2, n: n.id, p: m.capital }); this.fx.push({ k: 'war', a: n.id, b: m.id }); for (const q in m.ally) { const c = this.nats[q]; if (c.alive && !n.ally[q] && r.chance(.65) && this.warsOf(c.id).length < 2) { if (this.war(c, n, '援盟')) this.say('war', `{n${c.id}}履行盟約，出兵助{n${m.id}}。`, { n: c.id, p: c.capital }); } } }
     }
   }
   nature() { // 自然天災，頻率低；玩家不動手世界也有起伏
@@ -252,6 +270,7 @@ class Sim {
     const dry = ps.find(p => p.dry > 1), pl = ps.find(p => p.plague > .3), hung = ps.find(p => p.food < .97 && p.unrest > 20);
     if (pl) q = { want: ['heal'], p: pl.id, text: `${pl.name}疫病橫行，求天祛疫。` }; else if (dry) q = { want: ['rain'], p: dry.id, text: `${dry.name}赤地千里，求降甘霖。` };
     else if (w && r.chance(.75)) { const m = this.nats[w.a === n.id ? w.b : w.a]; q = r.chance(.5) ? { want: ['drought', 'flood', 'plague', 'bolt', 'quake', 'meteor', 'locust'], on: m.id, p: m.capital, text: `求天降災於{n${m.id}}，助我破敵！` } : this.might(n) < this.might(m) ? { want: ['peace', 'hero'], p: n.capital, text: `{n${m.id}}兵鋒正盛，求天賜良將或止戈。` } : { want: ['hero'], p: n.capital, text: '大軍已發，求天賜一良將。' }; }
+    else if (n.grain < 5) q = { want: ['fertile', 'rain'], p: hung ? hung.id : n.capital, text: `倉廩只剩 ${Math.ceil(n.grain)} 月之糧，求賜沃土或甘霖。` }; else if (n.need && n.need.includes('鐵')) q = { want: ['ore'], p: n.capital, text: '境內乏鐵，無以鑄兵，求賜礦脈。' };
     else if (hung) q = { want: ['fertile', 'rain'], p: hung.id, text: `${hung.name}地瘠民飢，求賜沃土或甘霖。` }; else { const p = r.pick(ps); q = r.pick([{ want: ['fertile', 'rain'], p: p.id, text: `願${p.name}五穀豐登。` }, { want: ['wisdom'], p: n.capital, text: '百工苦思不得其法，求天啟迪。' }, { want: ['ore'], p: p.id, text: `匠人掘地三年無所得，求賜${p.name}礦脈。` }]); }
     n.lastPray = this.t; this.prayers.push(Object.assign({ id: this.t * 100 + n.id, n: n.id, on: n.id, left: 56, max: 56 }, q)); this.fx.push({ k: 'pray', p: q.p });
   }
@@ -278,9 +297,9 @@ class Sim {
     const c = this.provAt(x, y), hit = [], nat = new Map(), R = d.r; if (R) for (const q of this.P) { const w = W[q.id], dd = Math.hypot(w.x - x, w.y - y); if (dd < R || q === c) { const f = q === c ? 1 : Math.max(.25, 1 - dd / R * .75); hit.push([q, f]); if (q.own >= 0) nat.set(q.own, (nat.get(q.own) || 0) + f); } } else if (c) { hit.push([c, 1]); if (c.own >= 0) nat.set(c.own, 1.5); }
     const N = c && c.own >= 0 ? this.nats[c.own] : null; let msg = '';
     const armies = (rad, f) => { for (const n of this.nats) if (n.alive) for (const a of n.armies) { const q = this.armyPos(a); if (Math.hypot(q[0] - x, q[1] - y) < rad) f(a, n); } };
-    if (k === 'rain') { for (const [p, f] of hit) { p.dry = 0; p.rain = Math.max(p.rain, 5 + (f * 5 | 0)); p.unrest = Math.max(0, p.unrest - 18 * f); } this.locusts = this.locusts.filter(l => Math.hypot(l.x - x, l.y - y) > R); msg = `甘霖降於${c.name}，百姓歡騰。`; }
-    if (k === 'fertile') { for (const [p, f] of hit) { p.fert = Math.min(1.5, p.fert + .22 * f); p.ruin *= .5; } msg = `${c.name}一夜草木繁茂，地成沃土。`; }
-    if (k === 'ore') { c.ore = Math.min(2.5, c.ore + 1.3); if (N) { N.gold += 40; for (const a of N.armies) a.gen.sk = Math.min(1.7, a.gen.sk + .05); for (const j in N.nb || {}) this.addRel(N, this.nats[j], -9); } msg = `${c.name}現靈礦，四方覬覦。`; }
+    if (k === 'rain') { for (const [p, f] of hit) { p.dry = 0; p.rain = Math.max(p.rain, 5 + (f * 5 | 0)); p.unrest = Math.max(0, p.unrest - 18 * f); } for (const [i] of nat) this.nats[i].grain = Math.min(36, (this.nats[i].grain || 0) + 8); this.locusts = this.locusts.filter(l => Math.hypot(l.x - x, l.y - y) > R); msg = `甘霖降於${c.name}，百姓歡騰。`; }
+    if (k === 'fertile') { for (const [p, f] of hit) { p.fert = Math.min(1.5, p.fert + .22 * f); p.ruin *= .5; } for (const [i] of nat) this.nats[i].grain = Math.min(36, (this.nats[i].grain || 0) + 5); msg = `${c.name}一夜草木繁茂，地成沃土。`; }
+    if (k === 'ore') { c.ore = Math.min(2.5, c.ore + 1.3); if (N) { N.gold += 40; for (const a of N.armies) a.gen.sk = Math.min(1.7, a.gen.sk + .05); for (const j in N.nb || {}) this.addRel(N, this.nats[j], -9); N.iron = Math.min(2, (N.iron || 0) + .6); } msg = `${c.name}現靈礦，四方覬覦。`; }
     if (k === 'heal') { for (const [p, f] of hit) { if (p.plague) nat.set(p.own, (nat.get(p.own) || 0) + 1); p.plague = 0; p.immune = 40; p.unrest = Math.max(0, p.unrest - 12 * f); } msg = `祥光拂過${c.name}，疫氣盡散。`; }
     if (k === 'hero') { const a = N.armies.filter(a => !a.gen.hero).sort((p, q) => q.str - p.str)[0], nm = this.genName(N); if (a) { a.gen = { name: nm, sk: 1.6, hero: 1 }; a.str = Math.max(a.str * 1.3, a.max * 1.2); a.mor = 1; } else N.hero++; N.man += N.pop * .04; msg = `將星降世，{n${N.id}}得名將${nm}。`; }
     if (k === 'wisdom') { N.tech = Math.min(6.99, N.tech + .4); msg = `{n${N.id}}賢者夜夢天書，百工大進。`; }
@@ -308,7 +327,7 @@ class Sim {
   applyEdit(e) { const { h, W, H, pid } = this.w, nz = this.nz || (this.nz = G.World.makeNoise(makeRng(this.seed + 9))); const R = e.k === 'crater' ? 8 : 15; for (let y = Math.max(0, e.y - R | 0); y < Math.min(H, e.y + R); y++) for (let x = Math.max(0, e.x - R | 0); x < Math.min(W, e.x + R); x++) { const i = y * W + x, dx = x - e.x, dy = y - e.y; if (e.k === 'crater') { const d = Math.hypot(dx, dy) / 5; if (d < 1.6) { const v = d < 1 ? (d * d - 1) * 2 + .55 : .55 * Math.max(0, 1 - (d - 1) / .6); h[i] = pid[i] >= 0 ? Math.max(.15, h[i] + v) : Math.min(-.3, h[i] + v); } } else { const c = Math.cos(e.a), s = Math.sin(e.a), u = (dx * c + dy * s) / 14, v = (-dx * s + dy * c) / 6.5, d = u * u + v * v; if (d < 1 && pid[i] >= 0) h[i] += (1 - d) * (1 - d) * (8 + 7 * nz.ridge(x * .09, y * .09, 3)); } } }
   // ---- 存檔 ----
   save() { const o = {}; for (const k of ['seed', 't', 'free', 'nats', 'wars', 'prayers', 'hist', 'snap', 'edits', 'locusts', 'power', 'winter', 'nextArmy', 'stats', 'unified', 'nameUsed', 'goal', 'goalN', 'eraSeen', 'P', 'lastWar']) o[k] = this[k]; o.log = this.log.slice(-400); o.rs = this.rng.s; o.hard = this.w.provs.map(p => p.nb.map(e => +e.hard.toFixed(2))); return JSON.stringify(o, (k, v) => typeof v === 'number' && !Number.isInteger(v) ? +v.toFixed(4) : v); }
-  static load(str) { const o = JSON.parse(str), s = new Sim(o.seed, { free: o.free }); for (const k in o) if (k !== 'rs' && k !== 'hard') s[k] = o[k]; s.rng.s = o.rs; o.hard.forEach((l, i) => l.forEach((h, j) => s.w.provs[i].nb[j].hard = h)); for (const e of s.edits) s.applyEdit(e); s.fx = []; s.recount(); s.big = s.alive().sort((a, b) => b.pop - a.pop)[0]; s.tot = s.P.filter(p => p.own >= 0).length; for (const n of s.alive()) n.nb = s.neighbors(n); return s; }
+  static load(str) { const o = JSON.parse(str), s = new Sim(o.seed, { free: o.free }); for (const k in o) if (k !== 'rs' && k !== 'hard') s[k] = o[k]; s.rng.s = o.rs; o.hard.forEach((l, i) => l.forEach((h, j) => s.w.provs[i].nb[j].hard = h)); for (const e of s.edits) s.applyEdit(e); s.fx = []; for (const n of s.nats) for (const [k, v] of Object.entries({ grain: 18, iron: 1, need: '', ksum: 0, osum: 0, refT: 0, upk: 1 })) if (n[k] === undefined) n[k] = v; for (const n of s.nats) { n.press = n.press || {}; n.ref = n.ref || {}; } s.recount(); s.big = s.alive().sort((a, b) => b.pop - a.pop)[0]; s.tot = s.P.filter(p => p.own >= 0).length; for (const n of s.alive()) n.nb = s.neighbors(n); return s; }
 }
 G.Sim = Sim; G.SimData = { ERAS, CUL, PAL, TRAITS, POW };
 })(globalThis);
