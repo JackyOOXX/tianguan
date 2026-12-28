@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>天觀諸國</title>
+<meta name="claude:search" content="上帝視角的諸國征戰模擬遊戲。3D 沙盤世界裡各國自行拓荒、宣戰、吞併、分裂，從部落演進到電氣時代；玩家扮演上天，用神力降下甘霖、名將、洪水、隕星等神蹟左右興亡。附疆域消長圖、編年史與疆域回放。類似 WorldBox、Populous 的上帝模擬。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="lb"></canvas><div id="vig"></div>
+<div id="load"><b>天觀諸國</b><span>天地初開…</span></div>
+
+<div id="hud" hidden>
+  <div id="share" title="各國疆域占比"></div>
+  <div id="top">
+    <div id="when"><b id="yr"></b><span id="era"></span></div>
+    <div id="spd"><button data-s="0" aria-label="暫停"><i class="pz"></i></button><button data-s="1">一</button><button data-s="3">三</button><button data-s="8">八</button></div>
+    <button id="mGo" class="tb">諸國</button><button id="mChr" class="tb">史冊</button><button id="mSet" class="tb">設定</button>
+  </div>
+  <div id="goal"></div>
+  <div id="rank"></div>
+  <div id="feed"></div>
+  <div id="card" hidden></div>
+  <div id="tip" hidden></div>
+  <div id="bar"><div id="mana"><div id="mv"><i></i></div><b id="mn"></b><span>神力</span></div><div id="tabs"><button data-t="0">恩澤</button><button data-t="1">天災</button></div><div id="pw"></div></div>
+</div>
+<div id="big" hidden></div>
+<div id="rep" hidden><b id="ry"></b><input id="rr" type="range" min="0" value="0" aria-label="回放年份"><button id="rp">暫停</button><button id="rx">離開回放</button></div>
+
+<div id="title" hidden>
+  <h1>天觀諸國</h1><p>萬國並起，相吞相滅。你是天，只垂手，不下場。</p>
+  <div class="opt" id="oMode"><button data-v="0" class="on">天道<small>神力有限，順應祈願</small></button><button data-v="1">無拘<small>神力無限，隨心所欲</small></button></div>
+  <div class="opt sm" id="oMap"><button data-v="-1" class="on">隨機</button><button data-v="0">大陸</button><button data-v="1">雙陸</button><button data-v="2">群島</button><button data-v="3">內海</button></div>
+  <div class="opt sm" id="oN"><button data-v="6">六國</button><button data-v="9" class="on">九國</button><button data-v="13">十三國</button></div>
+  <div class="go"><button id="bNew">開天闢地</button><button id="bCon" hidden>續觀前世</button></div>
+</div>
+<div id="modal" hidden><div id="mbox"><button id="mx" aria-label="關閉"></button><div id="mc"></div></div></div>
+<script src="src/world.js"></script><script src="src/sim.js"></script><script src="src/models.js"></script><script src="src/gl.js"></script><script src="src/scene.js"></script><script src="src/audio.js"></script><script src="src/main.js"></script>
+</body></html>
