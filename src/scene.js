@@ -68,6 +68,7 @@ class Scene {
     for (const k of UNIT) e.setInst(k, b[k].a, b[k].n);
   }
   gy(x, z) { return this.e.ground(x, z); }
+  pulse(x, z) { const q = Math.max(1, Math.min(4, this.e.cam.d / 70)); this.burst(26, () => { const a = rr(0, 6.28), d = rr(.5, 5) * q; this.e.part(1, x + Math.cos(a) * d, this.gy(x, z) + .5, z + Math.sin(a) * d, 0, rr(1, 3) * q * .6, 0, rr(1, 2), .5 * q, 0, 1, .86, .4, 1); }); this.e.part(3, x, this.gy(x, z) + .5, z, 0, 0, 0, 1.4, 1, 8 * q, 1, .86, .4, .9); }
   burst(n, f) { if (this.e.mobile) n = Math.ceil(n * .55); for (let i = 0; i < n; i++) f(i); }
   // ---- 事件 → 特效 ----
   handle(f) {

@@ -41,7 +41,7 @@ class Sim {
     this.seed = seed; this.t = 0; this.free = !!(opt && opt.free);
     this.nats = []; this.wars = []; this.log = []; this.hist = []; this.snap = []; this.battles = []; this.edits = []; this.locusts = [];
     this.power = 50; this.winter = 0; this.warm = 0; this.nextArmy = 1; this.fx = []; this.stats = { bless: 0, smite: 0, wars: 0, fallen: 0 }; this.unified = 0; this.routes = new Map();
-    this.nameUsed = {}; this.dirty = new Set();
+    this.nameUsed = {}; this.dirty = new Set(); if (this.menInit) this.menInit();
     this.initProvs(); this.initNats((opt && opt.nations) || 9);
   }
   get year() { return Math.floor(this.t / 4) + 1; }
@@ -146,7 +146,7 @@ class Sim {
     w.score += (win ? 1 : -1) * ll * 1.4; w.dead += lw + ll; WN.ex += lw * .25; LN.ex += ll * .5; LN.mand -= Math.min(4, ll * .25);
     this.fx.push({ k: 'battle', p: at, a: a.id, b: b.id, n: A.id, m: B.id, size: tot, sea: a.sea || b.sea });
     if (tot > 9 + this.year * .025) this.say('battle', `${p.name}之戰，{n${WN.id}}${W.gen.name}大破{n${LN.id}}，${L.gen.name}${L.str < 1.5 ? '戰死' : '敗走'}。`, { imp: tot > 30 + this.year * .11 && this.t - (this.bigB || -99) > 24 ? (this.bigB = this.t, 2) : 1, p: at, n: WN.id });
-    if (L.str > .6) { this.retreat(L); L.fight = 3; } W.gen.sk = Math.min(1.7, W.gen.sk + .03);
+    if (L.str > .6) { this.retreat(L); L.fight = 3; } if (W.gen.sk < 1.7) W.gen.sk = Math.min(1.7, W.gen.sk + .03);
   }
   capture(p, n, def, a) {
     const cap = p.id === def.capital, sack = n.ruler.trait === '暴虐' ? .22 : n.ruler.trait === '仁厚' ? .02 : .07; p.pop *= 1 - sack; p.ruin = Math.min(1, p.ruin + .22); p.unrest = Math.max(18, Math.min(60, p.unrest * .3 + (p.orig === n.id ? 4 : 32))); p.fort *= .5;
