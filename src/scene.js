@@ -58,6 +58,11 @@ class Scene {
         for (let i = 0; i < cnt; i++) { const rx = (i % row - (row - 1) / 2) * .78 * sc, rz = (-(i / row | 0) * .72 - .55) * sc, ca = Math.cos(m.a), sa = Math.sin(m.a), X = m.x + rz * ca - rx * sa + (fight ? Math.sin(e.time * 9 + i * 2) * .1 * sc : 0), Z = m.y + rz * sa + rx * ca, bob = v > .0008 || fight ? Math.abs(Math.sin(m.w + e.time * (fight ? 8 : 5) + i)) * .07 * sc : 0; let kind = era >= 6 && i % 3 === 1 ? 'tank' : gun ? (i % 5 === 4 ? 'cannon' : 'musket') : (n.cul === 1 ? i % 3 !== 2 : i % 5 === 1 && era > 0) ? 'horse' : 'spear'; b[kind].add(X, e.ground(X, Z) + bob, Z, -rot, sc * (kind === 'horse' ? 1.05 : .95), 1, c); }
         b.horse.add(m.x + Math.cos(m.a) * .35 * sc, y0, m.y + Math.sin(m.a) * .35 * sc, -rot, sc * (a.gen.hero ? 1.5 : 1.15), 1, c); if (a.gen.hero && R() < .25) e.part(1, m.x + rr(-.6, .6) * sc, y0 + rr(.3, 1.6) * sc, m.y + rr(-.6, .6) * sc, 0, .8, 0, .8, .35 * sc, 0, 1, .82, .35, .9);
       } }
+    for (const p of s.P) if (p.band > 0) { // 義軍聚眾：黃旗、火把
+      const w = s.w.provs[p.id], c = [.96, .82, .22], sc = z * .85, x = w.x - 2.2 * sc, y = w.y + 1.6 * sc, cnt = Math.max(2, Math.min(cd > 170 ? 3 : 8, Math.round(1.6 + Math.sqrt(p.band) * 2))); if (s.w.h[Math.min(H - 1, y | 0) * W + Math.max(0, x | 0)] < 0) continue;
+      b.pole.add(x, e.ground(x, y), y, -.15, sc * 1.1, 1, c); for (let i = 0; i < cnt; i++) { const a = i * 2.4, d = (.55 + i * .13) * sc, X = x + Math.cos(a) * d, Z = y + Math.sin(a) * d; b.spear.add(X, e.ground(X, Z) + Math.abs(Math.sin(e.time * 4 + i * 1.7)) * .06 * sc, Z, a, sc * .9, 1, c); }
+      if (R() < dt * 5) e.part(1, x + rr(-1, 1) * sc, e.ground(x, y) + .5 * sc, y + rr(-1, 1) * sc, 0, 1.1, 0, .8, .4 * sc, 0, 1, .55, .15, .9);
+    }
     for (const k of this.apos.keys()) if (!seen.has(k)) this.apos.delete(k);
     for (const f of this.falls) { const t = f.t / f.T; b.rock.add(f.x - (1 - t) * 60, e.ground(f.x, f.z) + (1 - t) * 85, f.z - (1 - t) * 34, f.t * 7, 2.6, 1, [1, 1, 1]); }
     for (const k of UNIT) e.setInst(k, b[k].a, b[k].n);
@@ -72,6 +77,7 @@ class Scene {
     else if (f.k === 'siege') { if (R() < .5) { const x = P.x + rr(-2, 2), y = P.y + rr(-2, 2); this.burst(2, () => e.part(0, x, this.gy(x, y) + .5, y, .3, .9, 0, 2, .5, .7, .28, .25, .23, .5)); e.part(1, x, this.gy(x, y) + .5, y, 0, .9, 0, .7, .9, -.4, 1, .5, .15, .9); } }
     else if (f.k === 'reform') { this.burst(28, () => { const a = rr(0, 6.28), d = rr(.5, 5) * z; e.part(1, P.x + Math.cos(a) * d, this.gy(P.x, P.y) + .4, P.y + Math.sin(a) * d, 0, rr(1, 3), 0, rr(1, 2), .55 * z, 0, .55, .9, 1, .9); }); e.part(3, P.x, this.gy(P.x, P.y) + .4, P.y, 0, 0, 0, 1.4, 1, 7 * z, .6, .9, 1, .8); }
     else if (f.k === 'sack') { this.burst(26, () => { const x = P.x + rr(-3, 3), y = P.y + rr(-3, 3); e.part(1, x, this.gy(x, y) + .3, y, 0, rr(.8, 2), 0, rr(.6, 1.6), rr(.8, 1.6), -.4, 1, .48, .12, .9); e.part(0, x, this.gy(x, y) + 1, y, .5, 1.4, .1, rr(2, 4), 1, 1.2, .2, .18, .17, .55); }); this.on('sack', f); }
+    else if (f.k === 'omen') { this.burst(12, () => e.part(1, P.x + rr(-2, 2), this.gy(P.x, P.y) + .4, P.y + rr(-2, 2), 0, rr(1, 2.4), 0, 1.2, .6 * z, 0, 1, .75, .2, .9)); }
     else if (f.k === 'revolt') { this.burst(14, () => e.part(1, P.x + rr(-2, 2), this.gy(P.x, P.y) + .4, P.y + rr(-2, 2), rr(-.5, .5), rr(1, 3), rr(-.5, .5), 1.1, .8, 0, 1, .35, .15, 1)); }
     else if (f.k === 'annex') this.on('annex', f); else if (f.k === 'plague') this.auras.push({ x: P.x, z: P.y, t: 0, T: 1.4, k: 'plague' });
     else if (f.k === 'nat') { if (f.what === 'flood') this.floodFx(P.x, P.y, 12); }
