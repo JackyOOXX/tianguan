@@ -6,7 +6,7 @@ const S = G.Sim.prototype, { TRAITS, CUL } = G.SimData, clamp = (v, a, b) => Mat
 const wrap = (k, f) => { const o = S[k]; S[k] = function (...a) { return f.call(this, o, ...a); }; };
 // g: 0 內政 1 軍國；nat: 對一國下令；own: 對自己的州；all: 不需選地點；once: 下令後取消選取
 const ORD = {
-  relief: { n: '賑濟', y: '賑', c: 12, g: 0, own: 1, d: '開倉安民，該州與鄰州民怨大降，耗存糧' },
+  relief: { n: '賑濟', y: '賑', c: 12, g: 0, own: 1, d: '開倉安民，該州一帶民怨大降，耗存糧；國越大賑得越廣' },
   wall: { n: '築城', y: '築', c: 12, g: 0, own: 1, d: '大修城防，耗國庫' },
   reform: { n: '變法', y: '變', c: 32, g: 0, all: 1, once: 1, d: '選一門新政，可能為舊族所阻' },
   general: { n: '拜將', y: '將', c: 22, g: 0, all: 1, once: 1, d: '以重金聘良將，領最弱將領的那一軍' },
@@ -51,7 +51,7 @@ S.restore = function (id, name, trait) {
 S.kHeir = function (n, text, d) {
   const r = this.kr, K = this.king, o = n.ruler.name; K.kings[K.kings.length - 1].b = this.t; this.freeKing(n); n.mand = Math.max(0, n.mand + (d || 0)); this.say('ruler', `${nm(n)}${o}${text}。`, { imp: 3, n: n.id, p: n.capital });
   if (n.mand < 24 && r.chance(.45)) { n.sur = null; n.ruler = this.mkRuler(n); n.mand = 58; n.dyn = this.t; this.say('dyn', `${o}身後，權臣${n.ruler.name}篡${nm(n)}自立。`, { imp: 3, n: n.id, p: n.capital }); this.dethrone(`威望掃地，${o}身後權臣${n.ruler.name}篡位`); return; }
-  const c = []; let bad = 0; for (let i = 0; i < 3; i++) { const x = this.mkRuler(n, true); if (c.some(y => y.name === x.name) || K.kings.some(y => y.n === x.name)) { if (++bad < 60) { i--; continue; } x.name += '二三四'[i]; } x.age = 26 - i * 3 + r.i(3); x.life = x.age + 32 + r.i(26); c.push(x); } n.ruler = this._kr = c[0]; K.ev = { k: 'heir', old: o, text, c };
+  const c = []; let bad = 0; for (let i = 0; i < 3; i++) { const x = this.mkRuler(n, true); if (c.some(y => y.name === x.name) || K.kings.some(y => y.n === x.name)) { if (++bad < 60) { i--; continue; } const base = x.name; let z = 2; while (K.kings.some(y => y.n === x.name) || c.some(y => y.name === x.name)) x.name = base + (z < 11 ? '二三四五六七八九十'[z++ - 2] : z++) + '世'; } x.age = 26 - i * 3 + r.i(3); x.life = x.age + 32 + r.i(26); c.push(x); } n.ruler = this._kr = c[0]; K.ev = { k: 'heir', old: o, text, c };
   if (n.mand < 33 && n.np > 9 && r.chance(.6)) this.split(n, `${o}身後，諸子爭位`);
 };
 S.pickHeir = function (i) { const n = this.myNat(), K = this.king; if (!n || !K.ev || K.ev.k !== 'heir') return; const c = K.ev.c[i] || K.ev.c[0]; c.since = this.t; n.ruler = this._kr = c; if (i > 0) n.mand = Math.max(0, n.mand - 7); K.kings.push({ n: c.name, t: c.trait, a: this.t }); K.ev = null; this.say('ruler', `${c.name}繼位為${nm(n)}之君，性${c.trait}。`, { imp: 2, n: n.id, p: n.capital }); };
@@ -71,7 +71,7 @@ wrap('endWar', function (o, w, forced) {
   o.call(this, w, forced);
 });
 S.casus = function (n, m) {
-  if (n.ally[m.id]) return ['背盟', -14]; if ((n.truce[m.id] || 0) > this.t) return ['毀約', -11]; if (m.mand < 22) return ['伐無道', 3]; for (const p of this.P) if (p.own === m.id && p.orig === n.id) return ['收復故土', 1]; if (this.rel(n, m) < -45) return ['宿怨', 0]; if (n.need.includes('糧')) return ['爭糧', -3]; if (n.need.includes('鐵')) return ['奪礦', -3]; return ['無名之師', -7];
+  if (n.ally[m.id]) return ['背盟', -14]; if ((n.truce[m.id] || 0) > this.t) return ['毀約', -11]; if (m.mand < 22) return ['伐無道', 3]; for (const p of this.P) if (p.own === m.id && p.orig === n.id) return ['收復故土', 1]; if (this.rel(n, m) < -45) return ['宿怨', 0]; if (this.share(n) >= .4) return ['混一天下', -2]; if (n.need.includes('糧')) return ['爭糧', -3]; if (n.need.includes('鐵')) return ['奪礦', -3]; return ['無名之師', -7];
 };
 // 對方肯不肯和：0 肯；1~4 須割幾州；-1 不肯
 S.peaceAsk = function (n, m) {
@@ -100,7 +100,7 @@ S.orderInfo = function (k, p) {
 S.order = function (k, x, y, arg) {
   const why = this.canOrder(k, x, y); if (why) return { ok: false, why }; const n = this.myNat(), D = ORD[k], K = this.king, r = this.kr, p = D.all ? null : this.provAt(x, y), m = p && p.own >= 0 ? this.nats[p.own] : null, who = n.ruler.name, own = f => { for (const q of this.P) if (q.own === n.id) f(q); }, glow = i => this.fx.push({ k: 'reform', n: n.id, p: i }); let msg = '';
   if (k === 'reform' && !REF[arg]) return { ok: false, why: '請選一門新政' }; K.auth -= D.c; n.gold -= this.kCost(k); K.cnt = (K.cnt || 0) + 1;
-  if (k === 'relief') { n.grain = Math.max(0, n.grain - 5); const L = [p].concat(this.w.provs[p.id].nb.map(e => this.P[e.id]).filter(q => q.own === n.id)); L.forEach((q, i) => { q.unrest = Math.max(0, q.unrest - (i ? 24 : 40)); if (q.band) q.band *= i ? .6 : .35; }); n.mand = Math.min(100, n.mand + 1); glow(p.id); msg = `${who}開倉賑濟${p.name}，民心漸安。`; }
+  if (k === 'relief') { n.grain = Math.max(0, n.grain - 5); const L = [p], R = this.share(n) > .3 ? 3 : this.share(n) > .15 ? 2 : 1; for (let k = 0, i = 0; k < R; k++) for (const z = L.length; i < z; i++) for (const e of this.w.provs[L[i].id].nb) { const q = this.P[e.id]; if (q.own === n.id && !L.includes(q)) L.push(q); } /* 國越大，一次賑濟涵蓋越廣 */ L.forEach((q, i) => { q.unrest = Math.max(0, q.unrest - (i ? 24 : 40)); if (q.band) q.band *= i ? .6 : .35; }); n.mand = Math.min(100, n.mand + 1); glow(p.id); msg = `${who}開倉賑濟${p.name}，民心漸安。`; }
   if (k === 'wall') { p.fort = Math.min(1.8, p.fort + .6); p.ruin = Math.max(0, p.ruin - .2); this.dirty.add(p.id); glow(p.id); msg = `${who}大築${p.name}之城。`; }
   if (k === 'move') { n.capital = p.id; n.mand = Math.max(0, n.mand - 3); p.pop *= 1.1; p.unrest = Math.min(p.unrest, 20); this.dirty.add(p.id); glow(p.id); msg = `${nm(n)}遷都${p.name}。`; }
   if (k === 'levy') { K.lev = this.t; n.man += n.pop * .04; for (const a of n.armies) a.str = Math.max(a.str, Math.min(a.max * 1.05, a.str + n.pop * .035 / n.armies.length)); own(q => { q.unrest = Math.min(97, q.unrest + 10); q.pop *= .988; }); msg = `${who}下令急徵，丁壯盡赴軍前。`; }
@@ -137,7 +137,8 @@ wrap('tick', function (o) {
   for (const w of this.warsOf(n.id)) if (w.offer && this.t - w.offer >= 12 && (w.a === n.id ? w.score : -w.score) <= 0) { this.kAct(() => this.endWar(w)); this.fx.push({ k: 'kdone', a: w.a === n.id ? w.b : w.a }); } // 戰況不利又久不答覆，朝臣代為允和
   K.auth = Math.min(100, K.auth + this.authRate() / 4); K.peak = Math.max(K.peak, n.np); if (n.mand < 28 && !K.low) { K.low = 1; this.fx.push({ k: 'klow' }); } else if (n.mand > 38) K.low = 0;
 });
-S.authRate = function () { const n = this.myNat(); return (1.2 + n.mand * .05) * (n.ruler.trait === '昏庸' ? .7 : n.ruler.trait === '勤政' ? 1.15 : 1); };
+S.share = function (n) { return n.np / this.P.length; };
+S.authRate = function () { const n = this.myNat(); return (1.2 + n.mand * .05) * (1 + this.share(n)) * (n.ruler.trait === '昏庸' ? .7 : n.ruler.trait === '勤政' ? 1.15 : 1); };
 wrap('save', function (o) { const j = JSON.parse(o.call(this)); j.me = this.me; j.king = this.king; j.krs = this.kr.s; return JSON.stringify(j, (k, v) => typeof v === 'number' && !Number.isInteger(v) ? +v.toFixed(4) : v); });
 const ld = G.Sim.load; G.Sim.load = function (str) { const s = ld.call(G.Sim, str), had = str.includes('"krs"'), q = s.krs; if (!had) s.kingInit(); else { s.kr = G.World.makeRng(1); s.kr.s = q; if (s.me >= 0) { s._kr = s.nats[s.me].ruler; if (s.king.ev && s.king.ev.k === 'heir') s.king.ev.c[0] = s._kr; } } delete s.krs; return s; };
 })(globalThis);
