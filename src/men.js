@@ -11,7 +11,7 @@ const SCH = {
 };
 const NEED = [9, 28, 62], SLOT = [0, 0, 0, 50, 150, 330, 600], AMB = ['', '淡泊', '有志', '野心勃勃'], LOY = ['', '寡情', '守信', '重義'];
 const nm = n => `{n${n.id}}`;
-S.menInit = function () { this.men = []; this.cand = null; this.candT = 0; this.bond = {}; this.mt = {}; this.fame = 0; this.manId = 1; this.mr = G.World.makeRng(this.seed ^ 0x2f6e2b1); };
+S.menInit = function () { this.men = []; this.cand = null; this.candT = 0; this.bond = {}; this.mt = {}; this.cut = {}; this.fame = 0; this.manId = 1; this.mr = G.World.makeRng(this.seed ^ 0x2f6e2b1); };
 S.slots = function () { let k = 0; for (const f of SLOT) if (this.fame >= f) k++; return k; };
 S.liveMen = function () { return this.men.filter(m => m.st !== 'dead'); };
 S.manAge = function (m) { return Math.floor((this.t - m.born) / 4); };
@@ -60,7 +60,7 @@ S.act = function (m) {
   if (m.sch === '法') add('law', 3, {});
   if (m.sch === '農') { const f = nb.slice().sort((a, b) => this.might(b) - this.might(a))[0], k = f ? this.might(f) / (my + .1) : 0; add('farm', k > 1.3 || n.grain < 12 ? 2.6 : 1.2, { pk: k }); }
   if (m.sch === '俠' && m.p >= 0 && this.P[m.p].band > 0) add('rise', 5, {});
-  if (!L.length) return false; let s = L.reduce((a, b) => a + b[0], 0) * r.f(), q = L[0][1]; for (const x of L) { s -= x[0]; if (s <= 0) { q = x[1]; break; } } m.lt = this.t; const base = [0, .28, .52, .8][m.amb], pr = q.k === 'last' ? [0, .25, .5, .85][m.loy] : q.k === 'peer' ? (this.bondOf(m, this.men.find(x => x.id === q.b)) < 0 ? .92 : 1 - m.loy * .27) : q.k === 'usurp' ? base - m.loy * .14 : q.k === 'farm' ? (q.pk > 1.3 ? .2 : .8) : q.k === 'attack' ? (q.pk > .85 ? base + .2 : base - .25) : base; this.decide(m, q, r.chance(clamp(pr, .05, .95)) ? 0 : 1); return true;
+  if (!L.length) return false; let s = L.reduce((a, b) => a + b[0], 0) * r.f(), q = L[0][1]; for (const x of L) { s -= x[0]; if (s <= 0) { q = x[1]; break; } } m.lt = this.t; const base = [0, .28, .52, .8][m.amb], pr = q.k === 'last' ? [0, .25, .5, .85][m.loy] : q.k === 'peer' ? (this.isCut(m, this.men.find(x => x.id === q.b)) ? 9 : this.bondOf(m, this.men.find(x => x.id === q.b)) < 0 ? .92 : 1 - m.loy * .27) : q.k === 'usurp' ? base - m.loy * .14 : q.k === 'farm' ? (q.pk > 1.3 ? .2 : .8) : q.k === 'attack' ? (q.pk > .85 ? base + .2 : base - .25) : base; this.decide(m, q, r.chance(pr > 1.5 ? 1 : clamp(pr, .05, .95)) ? 0 : 1); return true;
 };
 S.decide = function (m, L, i) {
   const r = this.mr; if (!m || m.st !== 'out') return ''; const n = this.nats[m.nat], A = L.a !== undefined ? this.nats[L.a] : null, q = m.tal * (1 + m.rank * .2), F = (t, f, p) => this.feat(m, t, f, p || 2), own = f => { for (const p of this.P) if (p.own === n.id) f(p); };
@@ -100,7 +100,10 @@ S.fallen = function (m, n) { const r = this.mr, by = n.eater !== undefined ? thi
 // ---- 同門之間 ----
 const key = (a, b) => a.id < b.id ? a.id + '-' + b.id : b.id + '-' + a.id;
 S.bondOf = function (a, b) { const k = key(a, b); if (this.bond[k] === undefined) this.bond[k] = Math.round((a.loy + b.loy) * 8 - 14 + (this.mr.f() - .5) * 44 - (a.amb === 3 && b.amb === 3 ? 18 : 0) - (a.sch === b.sch ? 8 : 0)); return this.bond[k]; };
-S.addBond = function (a, b, v) { this.bond[key(a, b)] = clamp(this.bondOf(a, b) + v, -100, 100); };
+S.addBond = function (a, b, v) { this.bond[key(a, b)] = clamp(this.bondOf(a, b) + v, -100, this.isCut(a, b) ? -30 : 100); };
+// 決裂是狀態，不只是扣分：cut＝決裂的時刻，-1＝已和解（不會再絕交第二次）。決裂期間不再有任何友好往來
+S.isCut = function (a, b) { return this.cut[key(a, b)] > 0; };
+S.breakUp = function (a, b, v) { if (!this.isCut(a, b)) this.cut[key(a, b)] = this.t; this.addBond(a, b, v); };
 S.post = function (a, b, bad, kind, from) { const q = this.stats.mail || (this.stats.mail = {}); q[kind] = (q[kind] || 0) + 1; this.fx.push({ k: 'mail', a: a.id, b: b.id, bad, kind, pa: from !== undefined ? from : this.manAt(a), pb: this.manAt(b) }); };
 S.mail = function () {
   const r = this.mr, L = this.men.filter(m => (m.st === 'out' || m.st === 'king') && this.nats[m.nat].alive); if (L.length < 2 || !r.chance(.34)) return; const a = r.pick(L), b = r.pick(L); if (a === b || this.t - (this.mt[key(a, b)] || -99) < 36) return; this.mt[key(a, b)] = this.t;
@@ -115,8 +118,10 @@ S.mail = function () {
   if (war && g > 5 && pw(a) && pw(b)) add(2.2, () => { const w = this.wars.find(w => (w.a === A.id && w.b === B.id) || (w.a === B.id && w.b === A.id)); this.post(a, b, 0, '勸和'); this.endWar(w, true); both(`致書陣前同門${b.name}，兩國罷兵。`, `得同門${a.name}書，勸${nm(B)}罷兵。`, 3); });
   const u = a.sch === '俠' ? a : b.sch === '俠' ? b : null, v = u === a ? b : a; if (u && v.sch !== '俠' && pw(v) && g > 0 && !same && u.st === 'out' && u.p >= 0) { const U = this.nats[u.nat], V = this.nats[v.nat]; if (V.nb && V.nb[U.id]) add(3, () => { this.post(v, u, 0, '內應'); for (const e of [{ id: u.p }].concat(this.w.provs[u.p].nb)) { const p = this.P[e.id]; if (p.own === U.id) { p.fort *= .45; if (p.id !== U.capital) p.unrest = Math.min(97, p.unrest + 26); } } delete U.truce[V.id]; delete V.truce[U.id]; if (!this.atWar(U.id, V.id) && this.might(V) > this.might(U) * .7) { this.war(V, U, '裡應外合'); this.fx.push({ k: 'war', a: V.id, b: U.id }); } this.feat(v, `約同門${u.name}為內應，圖取${nm(U)}。`, 3, 2); this.feat(u, `為同門${v.name}內應，亂${nm(U)}腹地。`, 3); this.addBond(a, b, 10); }); }
   if (g < 0 || (a.loy === 1 && a.amb === 3)) {
-    if (g > -38) add(1.3, () => { this.post(a, b, 1, '絕交'); this.addBond(a, b, -25); if (!same) this.addRel(A, B, -22); both(`致書同門${b.name}，割席絕交。`, `與同門${a.name}反目。`); });
-    if (b.st === 'out' && b.sch !== '俠' && pw(a)) add(2.2, () => { this.post(a, b, 1, '陷害'); this.addBond(a, b, -45); if (r.chance(.45 + (a.tal - b.tal) * .4)) { this.feat(a, `忌同門${b.name}之才，使人構陷。`, 2, 2); if (r.chance(.4)) this.manDie(b, `為同門${a.name}構陷，${nm(B)}賜死。`, 2); else this.wander(b, `為同門${a.name}構陷，逃出${nm(B)}`); } else { a.rank = Math.max(0, a.rank - 1); a.merit = 0; this.feat(a, `構陷同門${b.name}事敗，${a.st === 'king' ? '為天下笑' : '遭貶'}。`, 0, 2); this.feat(b, `識破同門${a.name}構陷。`, 2); } });
+    const ct = this.cut[key(a, b)];
+    if (ct > 0 && this.t - ct > 60 && r.chance(.2)) add(1.5, () => { this.post(a, b, 0, '和解'); this.cut[key(a, b)] = -1; this.addBond(a, b, 12 - g); both(`致書同門${b.name}，捐棄前嫌，言歸於好。`, `得同門${a.name}書，前嫌盡釋。`, 2); });
+    if (!ct) add(1.3, () => { this.post(a, b, 1, '絕交'); this.breakUp(a, b, -25); if (!same) this.addRel(A, B, -22); both(`致書同門${b.name}，割席絕交。`, `與同門${a.name}反目。`); });
+    if (b.st === 'out' && b.sch !== '俠' && pw(a)) add(2.2, () => { this.post(a, b, 1, '陷害'); this.breakUp(a, b, -45); if (r.chance(.45 + (a.tal - b.tal) * .4)) { this.feat(a, `忌同門${b.name}之才，使人構陷。`, 2, 2); if (r.chance(.4)) this.manDie(b, `為同門${a.name}構陷，${nm(B)}賜死。`, 2); else this.wander(b, `為同門${a.name}構陷，逃出${nm(B)}`); } else { a.rank = Math.max(0, a.rank - 1); a.merit = 0; this.feat(a, `構陷同門${b.name}事敗，${a.st === 'king' ? '為天下笑' : '遭貶'}。`, 0, 2); this.feat(b, `識破同門${a.name}構陷。`, 2); } });
   }
   if (!O.length || (O.length === 1 && g > -10 && r.chance(.6))) return; let q = O.reduce((x, y) => x + y[0], 0) * r.f(); for (const o of O) { q -= o[0]; if (q <= 0) { o[1](); break; } } this.recount();
 };
@@ -132,8 +137,11 @@ wrap('revolt', function (o, p, n) {
   const m = this.men && this.men.find(x => x.st === 'out' && x.sch === '俠' && x.nat === n.id && x.name === p.lead); const k = this.nats.length; o.call(this, p, n); if (!m) return; const N = this.nats.slice(k).find(x => x.ruler.name === m.name) || (n.ruler.name === m.name ? n : null);
   if (N) { this.crown(m, N, N === n ? `攻入都城，取${nm(n)}而代之！` : `起義功成，建${nm(N)}稱王！`); for (const a of N.armies) a.str *= 1.25; } else { m.led = 0; m.p = -1; if (this.mr.chance(.25)) this.manDie(m, `起義於${p.name}，兵敗就義。`, 3); else this.feat(m, `起義於${p.name}未成，再入江湖。`, 1, 2); }
 });
-wrap('save', function (o) { const j = JSON.parse(o.call(this)); for (const k of ['men', 'cand', 'candT', 'bond', 'mt', 'fame', 'manId']) j[k] = this[k]; j.mrs = this.mr.s; return JSON.stringify(j, (k, v) => typeof v === 'number' && !Number.isInteger(v) ? +v.toFixed(4) : v); });
-const ld = Sim.load; Sim.load = function (str) { const s = ld.call(Sim, str), q = s.mrs, had = str.includes('"mrs"'); if (!had) s.menInit(); else { s.mr = G.World.makeRng(1); s.mr.s = q; } delete s.mrs; return s; };
+wrap('save', function (o) { const j = JSON.parse(o.call(this)); for (const k of ['men', 'cand', 'candT', 'bond', 'mt', 'cut', 'fame', 'manId']) j[k] = this[k]; j.mrs = this.mr.s; return JSON.stringify(j, (k, v) => typeof v === 'number' && !Number.isInteger(v) ? +v.toFixed(4) : v); });
+const ld = Sim.load; Sim.load = function (str) { const s = ld.call(Sim, str), q = s.mrs, had = str.includes('"mrs"'); if (!had) s.menInit(); else { s.mr = G.World.makeRng(1); s.mr.s = q; } delete s.mrs;
+  // 舊存檔沒有決裂紀錄：從列傳補回來
+  if (had && !str.includes('"cut":')) { s.cut = {}; for (const m of s.men) for (const [t, x] of m.feats) for (const o of s.men) if (o !== m && [`${o.name}，割席絕交`, `${o.name}反目。`, `${o.name}之才，使人構陷`, `${o.name}構陷`, `構陷同門${o.name}事敗`].some(q => x.includes(q))) s.breakUp(m, o, 0); }
+  return s; };
 wrap('fall', function (o, n, by, p) { const was = n.alive; o.call(this, n, by, p); if (!was || n.alive || !by || !this.men) return; for (const m of this.men) if (m.nat === by.id && (m.st === 'king' || (m.st === 'out' && m.sch !== '俠'))) { this.feat(m, m.st === 'king' ? `滅${nm(n)}。` : `佐${nm(by)}滅${nm(n)}。`, 3, 1); this.rise(m, 4); } });
 G.MEN = { SCH, AMB, LOY, SLOT, NEED };
 })(globalThis);
