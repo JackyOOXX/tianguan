@@ -5,7 +5,7 @@
 <title>天觀諸國</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e2f33'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23ffd56a'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%230e2f33'/%3E%3C/svg%3E">
 
-<meta name="claude:search" content="上帝視角的諸國征戰模擬遊戲。3D 沙盤世界裡各國自行拓荒、宣戰、吞併、分裂，從部落演進到電氣時代；玩家扮演上天，用神力降下甘霖、名將、洪水、隕星等神蹟左右興亡。附疆域消長圖、編年史與疆域回放。類似 WorldBox、Populous 的上帝模擬。">
+<meta name="claude:search" content="上帝視角的諸國征戰模擬遊戲。3D 沙盤世界裡各國自行拓荒、宣戰、吞併、分裂，從部落演進到電氣時代；玩家扮演上天，用神力降下甘霖、名將、洪水、隕星等神蹟左右興亡。也可入世為王，用王權下令、宣戰結盟、傳位子孫。附疆域消長圖、編年史與疆域回放。類似 WorldBox、Populous 的上帝模擬。">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="src/style.css">
 </head>
@@ -31,12 +31,13 @@
 <div id="rep" hidden><b id="ry"></b><input id="rr" type="range" min="0" value="0" aria-label="回放年份"><button id="rp">暫停</button><button id="rx">離開回放</button></div>
 
 <div id="title" hidden>
-  <h1>天觀諸國</h1><p>萬國並起，相吞相滅。你隱居鬼谷，遣弟子入世，左右天下。</p>
-  <div class="opt" id="oMode"><button data-v="0" class="on">有限<small>神力慢慢回復</small></button><button data-v="1">無限<small>隨心所欲</small></button></div>
+  <h1>天觀諸國</h1><p>萬國並起，相吞相滅。你要在天外看，還是入世為王？</p>
+  <div class="opt" id="oRole"><button data-v="0" class="on">觀天<small>遣弟子、施神蹟，看天下</small></button><button data-v="1">稱王<small>當一國之君，沒有神力</small></button></div>
+  <div class="opt sm" id="oMode"><button data-v="0" class="on">神力有限</button><button data-v="1">神力無限</button></div>
   <div class="opt sm" id="oMap"><button data-v="-1" class="on">隨機</button><button data-v="0">大陸</button><button data-v="1">雙陸</button><button data-v="2">群島</button><button data-v="3">內海</button></div>
   <div class="opt sm" id="oN"><button data-v="6">六國</button><button data-v="9" class="on">九國</button><button data-v="13">十三國</button></div>
   <div class="go"><button id="bNew">開天闢地</button><button id="bCon" hidden>續觀前世</button></div>
 </div>
 <div id="modal" hidden><div id="mbox"><button id="mx" aria-label="關閉"></button><div id="mc"></div></div></div>
-<script src="src/world.js"></script><script src="src/sim.js"></script><script src="src/men.js"></script><script src="src/models.js"></script><script src="src/gl.js"></script><script src="src/scene.js"></script><script src="src/audio.js"></script><script src="src/main.js"></script>
+<script src="src/world.js"></script><script src="src/sim.js"></script><script src="src/men.js"></script><script src="src/king.js"></script><script src="src/models.js"></script><script src="src/gl.js"></script><script src="src/scene.js"></script><script src="src/audio.js"></script><script src="src/main.js"></script>
 </body></html>
